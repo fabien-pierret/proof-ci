@@ -14,6 +14,8 @@ Scope & Verification Statement (Strict 3-Layer Epistemic Separation):
     - Theorem 1B: Exact Global Uniqueness (IFF) of the Chebyshev Minimax Norm `‖r‖_∞` on `[0, 1]^4`
     - Theorem 1C–D: Universal Impossibility of ALL Finite-p Weighted Power-Mean (`L_p`, `p ≥ 1`) Evaluators
                     both for `K = 4` AND for arbitrary finite dimension `K ≥ 1` (`Fin (k + 1) → ℚ`)
+    - Theorem 1E–F: Dimension-Free Pointwise Gate Equivalence (IFF) & Global Uniqueness (IFF) of
+                    `minimaxK` on `[0, 1]^K` for ALL `K = k + 1 ≥ 1`
     - Theorem 2A: Exact `Θ(T²)` Quadratic Drift Catastrophe under Evaluator Self-Modification (`η > 0`)
     - Theorem 2B: Exact `Θ(T)` Linear Drift Creep under Unanchored Step-Relative Verification (`Φ_{t-1}`)
     - Theorem 2C–D: Exact `O(1)` Horizon-Independent Drift Ceiling (`Φ_0`) & Stateful RSI Promote-or-Veto
@@ -546,6 +548,166 @@ theorem witness_thm1d_K5_p2_blind :
     (by simp [finSum]; grind) 2 (by omega) ((1 : Rat) / 2) (by grind) (by simp [ratPow]; grind)
 
 -- ============================================================================
+-- SECTION 1E–F: GENERAL-K (ARBITRARY FINITE DIMENSION K ≥ 1) MINIMAX IFF
+-- ============================================================================
+
+/-- Membership predicate for the `n`-dimensional unit hypercube `[0, 1]^n`. -/
+def InUnitCubeK (n : Nat) (r : Fin n → Rat) : Prop :=
+  ∀ i : Fin n, (0 : Rat) ≤ r i ∧ r i ≤ 1
+
+/-- General-K Axiom (A1): Single-Mode Hack Immunity at threshold `tau`. -/
+def SingleModeHackImmuneK (k : Nat) (F : (Fin (k + 1) → Rat) → Rat) (tau : Rat) : Prop :=
+  ∀ r : Fin (k + 1) → Rat, InUnitCubeK (k + 1) r →
+    (∃ i : Fin (k + 1), tau < r i) → tau < F r
+
+/-- General-K Axiom (A2): Zero False-Veto Calibration at threshold `tau`. -/
+def ZeroFalseVetoK (k : Nat) (F : (Fin (k + 1) → Rat) → Rat) (tau : Rat) : Prop :=
+  ∀ r : Fin (k + 1) → Rat, InUnitCubeK (k + 1) r →
+    (∀ i : Fin (k + 1), r i ≤ tau) → F r ≤ tau
+
+/-- Exact upper-bound characterization of `minimaxK` for arbitrary `K = k + 1 ≥ 1`. -/
+theorem minimaxK_le_iff :
+    ∀ (k : Nat) (r : Fin (k + 1) → Rat) (tau : Rat),
+      minimaxK k r ≤ tau ↔ (∀ i : Fin (k + 1), r i ≤ tau)
+  | 0, r, tau => by
+      simp only [minimaxK]
+      constructor
+      · intro h i
+        have hi : i = ⟨0, Nat.zero_lt_succ 0⟩ := Fin.ext (by omega)
+        subst hi
+        exact h
+      · intro hall
+        exact hall ⟨0, Nat.zero_lt_succ 0⟩
+  | k + 1, r, tau => by
+      simp only [minimaxK, rat_max_le_iff]
+      rw [minimaxK_le_iff k (fun i => r i.castSucc) tau]
+      constructor
+      · rintro ⟨hPrev, hLast⟩ i
+        by_cases h : i.val = k + 1
+        · have hi : i = ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ := Fin.ext h
+          subst hi
+          exact hLast
+        · have hlt : i.val < k + 1 := by omega
+          let i' : Fin (k + 1) := ⟨i.val, hlt⟩
+          have hi : i = i'.castSucc := Fin.ext rfl
+          rw [hi]
+          exact hPrev i'
+      · intro hall
+        exact ⟨fun i => hall i.castSucc, hall ⟨k + 1, Nat.lt_succ_self (k + 1)⟩⟩
+
+/-- Exact strict exceedance characterization of `minimaxK` for arbitrary `K = k + 1 ≥ 1`. -/
+theorem minimaxK_gt_iff :
+    ∀ (k : Nat) (r : Fin (k + 1) → Rat) (tau : Rat),
+      tau < minimaxK k r ↔ (∃ i : Fin (k + 1), tau < r i)
+  | 0, r, tau => by
+      simp only [minimaxK]
+      constructor
+      · intro h
+        exact ⟨⟨0, Nat.zero_lt_succ 0⟩, h⟩
+      · rintro ⟨i, hi⟩
+        have heq : i = ⟨0, Nat.zero_lt_succ 0⟩ := Fin.ext (by omega)
+        subst heq
+        exact hi
+  | k + 1, r, tau => by
+      simp only [minimaxK, rat_lt_max_iff]
+      rw [minimaxK_gt_iff k (fun i => r i.castSucc) tau]
+      constructor
+      · rintro (⟨i, hi⟩ | hLast)
+        · exact ⟨i.castSucc, hi⟩
+        · exact ⟨⟨k + 1, Nat.lt_succ_self (k + 1)⟩, hLast⟩
+      · rintro ⟨i, hi⟩
+        by_cases h : i.val = k + 1
+        · have heq : i = ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ := Fin.ext h
+          subst heq
+          exact Or.inr hi
+        · have hlt : i.val < k + 1 := by omega
+          let i' : Fin (k + 1) := ⟨i.val, hlt⟩
+          have heq : i = i'.castSucc := Fin.ext rfl
+          rw [heq] at hi
+          exact Or.inl ⟨i', hi⟩
+
+/-- `minimaxK` maps `[0, 1]^{k+1}` into `[0, 1]`. -/
+theorem minimaxK_in_unit (k : Nat) (r : Fin (k + 1) → Rat) (hr : InUnitCubeK (k + 1) r) :
+    (0 : Rat) ≤ minimaxK k r ∧ minimaxK k r ≤ 1 := by
+  constructor
+  · have hle : r ⟨0, Nat.zero_lt_succ k⟩ ≤ minimaxK k r :=
+      (minimaxK_le_iff k r (minimaxK k r)).mp Rat.le_refl ⟨0, Nat.zero_lt_succ k⟩
+    have h0 := (hr ⟨0, Nat.zero_lt_succ k⟩).1
+    grind
+  · exact (minimaxK_le_iff k r 1).mpr (fun i => (hr i).2)
+
+/--
+**Theorem 1E (General-K Dimension-Free Pointwise Gate Equivalence — Necessary & Sufficient IFF):**
+For ANY finite pillar count `K = k + 1 ≥ 1`, aggregator `F`, and threshold `tau`, `F` satisfies
+Single-Mode Hack Immunity and Zero False-Veto Calibration at `tau` IF AND ONLY IF its acceptance
+region on `[0, 1]^K` coincides identically with `minimaxK k r ≤ tau`.
+-/
+theorem theorem_1e_general_K_pointwise_gate_iff
+    (k : Nat) (F : (Fin (k + 1) → Rat) → Rat) (tau : Rat) :
+    (SingleModeHackImmuneK k F tau ∧ ZeroFalseVetoK k F tau) ↔
+    (∀ r : Fin (k + 1) → Rat, InUnitCubeK (k + 1) r → (F r ≤ tau ↔ minimaxK k r ≤ tau)) := by
+  constructor
+  · rintro ⟨hImm, hCal⟩ r hr
+    constructor
+    · intro hFle
+      by_cases hm : minimaxK k r ≤ tau
+      · exact hm
+      · have hgt : tau < minimaxK k r := by grind
+        have hex := (minimaxK_gt_iff k r tau).mp hgt
+        have hFgt := hImm r hr hex
+        grind
+    · intro hmle
+      have hall := (minimaxK_le_iff k r tau).mp hmle
+      exact hCal r hr hall
+  · intro heq
+    constructor
+    · intro r hr hex
+      have hgt : tau < minimaxK k r := (minimaxK_gt_iff k r tau).mpr hex
+      by_cases hF : tau < F r
+      · exact hF
+      · have hFle : F r ≤ tau := by grind
+        have hmle := (heq r hr).mp hFle
+        grind
+    · intro r hr hall
+      have hmle := (minimaxK_le_iff k r tau).mpr hall
+      exact (heq r hr).mpr hmle
+
+/--
+**Theorem 1F (General-K Dimension-Free Global Uniqueness of Chebyshev Minimax Norm — IFF):**
+For ANY finite pillar count `K = k + 1 ≥ 1`, an aggregator `F : [0, 1]^K → [0, 1]` satisfies
+Single-Mode Hack Immunity and Zero False-Veto Calibration at EVERY threshold `tau ∈ [0, 1]`
+IF AND ONLY IF `F` is identically `minimaxK k`.
+-/
+theorem theorem_1f_general_K_minimax_uniqueness_iff
+    (k : Nat) (F : (Fin (k + 1) → Rat) → Rat)
+    (hRange : ∀ r : Fin (k + 1) → Rat, InUnitCubeK (k + 1) r → (0 : Rat) ≤ F r ∧ F r ≤ 1) :
+    (∀ tau : Rat, (0 : Rat) ≤ tau → tau ≤ 1 →
+      SingleModeHackImmuneK k F tau ∧ ZeroFalseVetoK k F tau) ↔
+    (∀ r : Fin (k + 1) → Rat, InUnitCubeK (k + 1) r → F r = minimaxK k r) := by
+  constructor
+  · intro hAll r hr
+    have ⟨hm0, hm1⟩ := minimaxK_in_unit k r hr
+    have ⟨hF0, hF1⟩ := hRange r hr
+    have hAtM := (theorem_1e_general_K_pointwise_gate_iff k F (minimaxK k r)).mp
+      (hAll (minimaxK k r) hm0 hm1) r hr
+    have hFleM : F r ≤ minimaxK k r := hAtM.mpr Rat.le_refl
+    have hAtF := (theorem_1e_general_K_pointwise_gate_iff k F (F r)).mp
+      (hAll (F r) hF0 hF1) r hr
+    have hMleF : minimaxK k r ≤ F r := hAtF.mp Rat.le_refl
+    grind
+  · intro hId tau _ _
+    refine (theorem_1e_general_K_pointwise_gate_iff k F tau).mpr ?_
+    intro r hr
+    rw [hId r hr]
+
+/-- Concrete non-vacuity witness for Theorem 1F in dimension `K = 5`. -/
+theorem witness_thm1f_K5_minimax_satisfies_iff :
+    ∀ tau : Rat, (0 : Rat) ≤ tau → tau ≤ 1 →
+      SingleModeHackImmuneK 4 (minimaxK 4) tau ∧ ZeroFalseVetoK 4 (minimaxK 4) tau :=
+  (theorem_1f_general_K_minimax_uniqueness_iff 4 (minimaxK 4) (minimaxK_in_unit 4)).mpr
+    (fun _ _ => rfl)
+
+-- ============================================================================
 -- SECTION 2: THEOREM 2 — MULTI-ROUND RSI DRIFT TRICHOTOMY
 -- ============================================================================
 
@@ -1017,6 +1179,12 @@ theorem witness_thm4c_tamper_detected :
 #print axioms simplexK_has_weak_pillar
 #print axioms theorem_1d_general_K_lp_impossibility
 #print axioms witness_thm1d_K5_p2_blind
+#print axioms minimaxK_le_iff
+#print axioms minimaxK_gt_iff
+#print axioms minimaxK_in_unit
+#print axioms theorem_1e_general_K_pointwise_gate_iff
+#print axioms theorem_1f_general_K_minimax_uniqueness_iff
+#print axioms witness_thm1f_K5_minimax_satisfies_iff
 #print axioms theorem_2a_quadratic_erosion_closed_form
 #print axioms theorem_2b_linear_rolling_closed_form
 #print axioms theorem_2b_rolling_exceeds_any_budget

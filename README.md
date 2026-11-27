@@ -1,7 +1,7 @@
 # Proof-CI / Verify-RSI
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](./LICENSE)
-[![Lean 4.36.0](https://img.shields.io/badge/Lean%204.36.0-34%20Theorems%20%7C%200%20sorry-0E8A78.svg)](./lean/ProofCICore.lean)
+[![Lean 4.36.0](https://img.shields.io/badge/Lean%204.36.0-40%20Theorems%20%7C%200%20sorry-0E8A78.svg)](./lean/ProofCICore.lean)
 [![Live Edge Auditor](https://img.shields.io/badge/Live%20Auditor-proof.wallstreetdebug.com-1B3B6F.svg)](https://proof.wallstreetdebug.com)
 
 **Necessary and Sufficient Conditions for Formally Verified Minimax Evaluators Preventing Drift and Reward Hacking in Recursive Self-Improvement (RSI).**
@@ -13,10 +13,10 @@
 
 ## Key Results (Strict 3-Layer Epistemic Separation)
 
-- **Layer 1 — Machine-Checked Standalone Lean 4.36.0 (`lean/ProofCICore.lean`):** **34 public theorems & explicit non-vacuity witnesses**, **`0 sorry`**, zero external dependencies, standard kernel axioms exclusively (`[propext, Classical.choice, Quot.sound]`):
-  1. **Theorem 1A–D (Minimax Uniqueness IFF & All-Finite-$p$ $L_p$ Impossibility):** An evaluator gate satisfies Single-Mode Hack Immunity and Zero False-Veto Calibration across all $\tau \in [0, 1]$ **if and only if** it equals $\|\cdot\|_\infty$. Conversely, *every* finite-$p$ weighted power-mean $L_p$ ($p \ge 1$) over arbitrary dimension $K \ge 1$ silently accepts catastrophic single-pillar exploits ($r_{k^*} = 1$) whenever $\tau \ge K^{-1/p}$.
+- **Layer 1 — Machine-Checked Standalone Lean 4.36.0 (`lean/ProofCICore.lean`):** **40 public theorems & explicit non-vacuity witnesses**, **`0 sorry`**, zero external dependencies, standard kernel axioms exclusively (`[propext, Classical.choice, Quot.sound]`):
+  1. **Theorem 1A–F (Minimax Uniqueness IFF & All-Finite-$p$ $L_p$ Impossibility):** For arbitrary finite dimension $K \ge 1$, an evaluator gate satisfies Single-Mode Hack Immunity and Zero False-Veto Calibration across all $\tau \in [0, 1]$ **if and only if** it equals $\|\cdot\|_\infty$. Conversely, *every* finite-$p$ weighted power-mean $L_p$ ($p \in \mathbb{N}_{\ge 1}$) silently accepts catastrophic single-pillar exploits ($r_{k^*} = 1$) whenever $\tau \ge K^{-1/p}$.
   2. **Theorem 2A–D (Multi-Round RSI Drift Trichotomy & Stateful Invariant):** Evaluator self-modification ($\eta > 0$) produces exact $\Theta(T^2)$ quadratic drift ($D_{100} = 22.20$, $444\times$ budget $B = 0.05$); rolling step-relative verification produces exact $\Theta(T)$ linear creep ($D_{100} = 2.00$, $40\times$ budget); only the **Frozen-Anchor Minimax Triad** ($\Phi_0$ + $\|\cdot\|_\infty$ + $\eta = 0$) enforces an $O(1)$ horizon-independent safety ceiling AND monotone capability preservation across arbitrarily interleaved adversarial proposals.
-  3. **Theorem 3A–C (Lean 4 Proof-CI 5-Check Completeness & 5-Way Minimal Necessity):** Proves soundness and strict 5-way independence of (`I1` compile, `I2` `#print axioms`, `I3` frozen statement SHA-256 hash, `I4` non-vacuity witness, `I5` zero-`sorry` hygiene). Across **30 live Lean 4.36.0 compiled artifacts**, bare compiler checking (`exit == 0`) leaks **80.0%** (4/5) of statement-gaming classes while `Proof-CI` leaks **0.0%** with **100.0%** clean acceptance (`453.2 ms` mean compile+audit latency).
+  3. **Theorem 3A–C (Lean 4 Proof-CI 5-Check Completeness & 5-Way Minimal Necessity):** Proves soundness and strict 5-way independence of (`I1` compile, `I2` `#print axioms` 100% coverage, `I3` frozen theorem-statement & public spec-vocabulary SHA-256 hash, `I4` non-vacuity witness & trivial-`True` rejection, `I5` zero-`sorry`/zero-`#eval` hygiene). Across **30 live Lean 4.36.0 compiled artifacts**, bare compiler checking (`exit == 0`) leaks **80.0%** (4/5) of statement-gaming classes while `Proof-CI` leaks **0.0%** with **100.0%** clean acceptance (`411.3 ms` mean compile+audit latency).
   4. **Theorem 4A–C (Geometric Alpha-Spending & SHA-256 Ledger):** Exact identity $\sum_{t=1}^T \alpha_t = \alpha_{\max}(1-\gamma^T) < \alpha_{\max}$ for all $T \in \mathbb{N}$ + injective hash-chain tamper propagation.
 - **Layer 2 & 3 — Reproducible Empirical Benchmarks (`sim/run_all_experiments.py`):**
   - 60-round heavy-tail null RSI FWER: **`1.25%–5.50%`** (`Proof-CI`) vs **`100.0%`** (constant-$\alpha$) and **`54.0%–80.5%`** (Gaussian geometric).
@@ -30,7 +30,7 @@
 # 1. Install package (MIT)
 pip install -e ".[dev]"
 
-# 2. Verify Lean 4 formal core (34 theorems, 0 sorry, standard axioms only)
+# 2. Verify Lean 4 formal core (40 theorems, 0 sorry, standard axioms only)
 ./lean/verify_lean.sh
 
 # 3. Run Proof-CI CLI on Lean 4 artifacts or RSI risk vectors
@@ -38,7 +38,7 @@ ANCHOR=$(proofci anchor lean/ProofCICore.lean)
 proofci audit-lean lean/ProofCICore.lean --anchor "$ANCHOR" --json
 proofci audit-rsi --r1 0 --r2 0 --r3 0.01 --r4 1.0 --tau 0.30 --json
 
-# 4. Run full pytest suite (20 tests, including live Lean 4.36.0 compilations)
+# 4. Run full pytest suite (25 tests, including live Lean 4.36.0 compilations & exploit regressions)
 pytest -v
 
 # 5. Reproduce all 6 experiments & 6 300-DPI figures

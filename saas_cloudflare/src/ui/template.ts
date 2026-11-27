@@ -42,7 +42,7 @@ export function renderProofCIHtml(env: TemplateEnv): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Proof-CI / Verify-RSI — Lean 4 Verified Minimax Evaluator (WallStreetDebug)</title>
-  <meta name="description" content="Formally verified minimax evaluator (34 Lean 4.36 theorems, 0 sorry) preventing single-mode reward hacking, statement gaming, and multi-round drift in RSI loops, Inspect AI, and OpenEvolve." />
+  <meta name="description" content="Formally verified minimax evaluator (40 Lean 4.36 theorems, 0 sorry) preventing single-mode reward hacking, statement gaming, and multi-round drift in RSI loops, Inspect AI, and OpenEvolve." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate" type="text/plain" title="LLMs AEO Context" href="/llms.txt" />
   <script type="application/ld+json">${jsonLd}</script>
@@ -104,7 +104,7 @@ export function renderProofCIHtml(env: TemplateEnv): string {
     </nav>
 
     <div class="badges">
-      <span class="badge green">LEAN 4.36.0 · 34 THEOREMS · 0 SORRY</span>
+      <span class="badge green">LEAN 4.36.0 · 40 THEOREMS · 0 SORRY</span>
       <span class="badge blue">PROOF-CI v${env.APP_VERSION} · MIT</span>
       <span class="badge">INSPECT AI + OPENEVOLVE + GITHUB ACTION</span>
       <span class="badge">ORCID 0009-0001-1223-2170</span>
@@ -112,7 +112,7 @@ export function renderProofCIHtml(env: TemplateEnv): string {
 
     <h1>Formally Verified <span>Minimax Gates</span> for Safe Recursive Self-Improvement</h1>
     <p class="lead">
-      Every finite-$p$ composite evaluator ($L_1, L_2, L_3$) is algebraically blind to single-mode reward hacking, and bare Lean 4 compiler checks (<code>exit == 0</code>) accept <strong>80.0%</strong> of statement-gaming exploit classes. <strong>Proof-CI</strong> proves the exact necessary and sufficient conditions—machine-checked in standalone Lean 4.36.0—blocking <strong>100.0%</strong> of exploits across single rounds and unbounded RSI horizons.
+      Every finite-<em>p</em> composite evaluator (L<sub>1</sub>, L<sub>2</sub>, L<sub>3</sub>) is algebraically blind to single-mode reward hacking, and bare Lean 4 compiler checks (<code>exit == 0</code>) accept <strong>80.0%</strong> of statement-gaming exploit classes. <strong>Proof-CI</strong> proves the exact necessary and sufficient conditions—machine-checked in standalone Lean 4.36.0—blocking <strong>100.0%</strong> of exploits across single rounds and unbounded RSI horizons.
     </p>
 
     <div class="grid">
@@ -165,7 +165,7 @@ end SafeSpec</textarea>
     <section class="card lean-cert">
       <h2>Machine-Checked Lean 4.36.0 Certificate Scope (Zero Over-Claiming)</h2>
       <p style="color:#cbd5e1;font-size:13.8px;margin-bottom:8px;">
-        <strong>Layer 1 (Formal Lean 4 Kernel — <code>lean/ProofCICore.lean</code>):</strong> 34 public theorems &amp; non-vacuity witnesses, <code>0 sorry</code>, zero external dependencies, standard axioms <code>[propext, Classical.choice, Quot.sound]</code> only. Covers exact ordered-field (<code>ℚ → ℝ</code>) and inductive cores of Theorem 1A–D (Minimax IFF + dimension-free <code>L_p</code> impossibility), Theorem 2A–D (<code>Θ(T²)</code>/<code>Θ(T)</code>/<code>O(1)</code> drift trichotomy + stateful promote-or-veto invariant), Theorem 3A–C (5-check formal gate soundness &amp; minimal necessity), and Theorem 4A–C (geometric alpha-spending + injective hash-chain tamper detection).
+        <strong>Layer 1 (Formal Lean 4 Kernel — <code>lean/ProofCICore.lean</code>):</strong> 40 public theorems &amp; non-vacuity witnesses, <code>0 sorry</code>, zero external dependencies, standard axioms <code>[propext, Classical.choice, Quot.sound]</code> only. Covers exact ordered-field (<code>ℚ → ℝ</code>) and inductive cores of Theorem 1A–F (Minimax IFF + dimension-free uniqueness &amp; <code>L_p</code> impossibility for arbitrary <code>K ≥ 1</code>), Theorem 2A–D (<code>Θ(T²)</code>/<code>Θ(T)</code>/<code>O(1)</code> drift trichotomy + stateful promote-or-veto invariant), Theorem 3A–C (5-check formal gate soundness &amp; minimal necessity), and Theorem 4A–C (geometric alpha-spending + injective hash-chain tamper detection).
       </p>
       <p style="color:#9ca3af;font-size:13px;">
         <strong>Layer 2 &amp; 3 (Analytical Statistics &amp; Empirical Benchmarks):</strong> Boole FWER probability bounds, heavy-tail Student-t<sub>ν</sub> <code>Q-DSR_ν^rsi</code> calibration, 30 live Lean 4.36.0 compilations, and 100-world Inspect AI / OpenEvolve simulations are verified in <code>paper_latex/ProofCI_Preprint_Pierret_2026.pdf</code> and <code>sim/run_all_experiments.py</code>.
@@ -179,7 +179,7 @@ end SafeSpec</textarea>
         <ul>
           <li><code>pip install proofci</code> CLI &amp; Python library</li>
           <li>Composite GitHub Action (<code>fabien-pierret/proof-ci</code>)</li>
-          <li><code>lean/ProofCICore.lean</code> (34 theorems, 0 sorry)</li>
+          <li><code>lean/ProofCICore.lean</code> (40 theorems, 0 sorry)</li>
           <li>Inspect AI &amp; OpenEvolve connectors</li>
         </ul>
         <a class="cta" href="${env.GITHUB_REPO_URL}" target="_blank" rel="noopener">View GitHub Repo</a>

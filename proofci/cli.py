@@ -48,6 +48,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_insp.add_argument("--candidates", type=int, default=1, help="Candidate count in round")
     p_insp.add_argument("--tau", type=float, default=0.05, help="Family-wise risk threshold tau")
     p_insp.add_argument("--anchor", default=None, help="Expected root spec_hash")
+    p_insp.add_argument("--lean-file", default=None, help="Optional Lean 4 proof artifact to compile & audit")
     p_insp.add_argument("--json", action="store_true", help="Emit JSON receipt")
 
     p_led = sub.add_parser("verify-ledger", help="Verify tamper-evident SHA-256 append-only ledger")
@@ -88,8 +89,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0 if res.passed else 1
 
     if args.command == "audit-rsi":
-        gate = MinimaxGate(tau=args.tau)
-        dec = gate.evaluate(RiskVector(args.r1, args.r2, args.r3, args.r4))
+        try:
+            gate = MinimaxGate(tau=args.tau)
+            dec = gate.evaluate(RiskVector(args.r1, args.r2, args.r3, args.r4))
+        except ValueError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
         if args.json:
             print(json.dumps(dec.to_dict(), indent=2))
         else:
@@ -105,14 +110,26 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0 if dec.accepted else 1
 
     if args.command == "audit-inspect":
-        rep = audit_inspect_log(
-            log_data=args.log_file,
-            round_idx=args.round,
-            n_candidates=args.candidates,
-            tau=args.tau,
-            expected_spec_anchor=args.anchor,
-            compile_lean=False,
-        )
+        try:
+            lean_src = None
+            if args.lean_file:
+                lf = Path(args.lean_file)
+                if not lf.is_file():
+                    print(f"ERROR: Lean file not found: {lf}", file=sys.stderr)
+                    return 2
+                lean_src = lf.read_text(encoding="utf-8")
+            rep = audit_inspect_log(
+                log_data=args.log_file,
+                round_idx=args.round,
+                n_candidates=args.candidates,
+                tau=args.tau,
+                lean_source=lean_src,
+                expected_spec_anchor=args.anchor,
+                compile_lean=bool(lean_src is not None),
+            )
+        except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
         if args.json:
             print(json.dumps(rep.to_dict(), indent=2))
         else:
@@ -124,7 +141,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0 if rep.decision.accepted else 1
 
     if args.command == "verify-ledger":
-        ledger = ProofCILedger.load_json(args.ledger_file)
+        try:
+            ledger = ProofCILedger.load_json(args.ledger_file)
+        except (FileNotFoundError, ValueError, KeyError, json.JSONDecodeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
         ver = ledger.verify()
         payload = {
             "valid": ver.valid,

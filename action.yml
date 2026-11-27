@@ -10,7 +10,7 @@ inputs:
     description: "Path to the Lean 4 (.lean) certificate file to verify"
     required: true
   spec-anchor:
-    description: "Optional frozen SHA-256 theorem-statement root anchor (Phi_0)"
+    description: "Optional frozen SHA-256 theorem-statement & spec-vocabulary root anchor (Phi_0)"
     required: false
     default: ""
   lean-version:
@@ -44,27 +44,40 @@ runs:
 
     - name: Install Proof-CI
       shell: bash
-      run: pip install --no-cache-dir "${{ github.action_path }}"
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: pip install --no-cache-dir "$ACTION_PATH"
 
     - name: Install Lean 4 Toolchain (if lean missing)
       shell: bash
+      env:
+        INPUT_LEAN_VERSION: ${{ inputs.lean-version }}
       run: |
         if ! command -v lean >/dev/null 2>&1; then
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "${{ inputs.lean-version }}"
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$INPUT_LEAN_VERSION"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
         fi
 
     - name: Run Proof-CI 5-Check Lean 4 Gate
       id: audit
       shell: bash
+      env:
+        INPUT_LEAN_FILE: ${{ inputs.lean-file }}
+        INPUT_SPEC_ANCHOR: ${{ inputs.spec-anchor }}
       run: |
         ANCHOR_ARGS=()
-        if [ -n "${{ inputs.spec-anchor }}" ]; then
-          ANCHOR_ARGS=(--anchor "${{ inputs.spec-anchor }}")
+        if [ -n "$INPUT_SPEC_ANCHOR" ]; then
+          ANCHOR_ARGS=(--anchor "$INPUT_SPEC_ANCHOR")
         fi
-        SPEC_HASH="$(proofci anchor "${{ inputs.lean-file }}")"
+        if [ ! -f "$INPUT_LEAN_FILE" ]; then
+          echo "spec_hash=" >> "$GITHUB_OUTPUT"
+          echo "decision=VETO" >> "$GITHUB_OUTPUT"
+          echo "ERROR: Lean file not found: $INPUT_LEAN_FILE" >&2
+          exit 1
+        fi
+        SPEC_HASH="$(proofci anchor "$INPUT_LEAN_FILE")"
         echo "spec_hash=${SPEC_HASH}" >> "$GITHUB_OUTPUT"
-        if proofci audit-lean "${{ inputs.lean-file }}" "${ANCHOR_ARGS[@]}" --json > proofci_receipt.json; then
+        if proofci audit-lean "$INPUT_LEAN_FILE" "${ANCHOR_ARGS[@]}" --json > proofci_receipt.json; then
           echo "decision=ACCEPT" >> "$GITHUB_OUTPUT"
           cat proofci_receipt.json
         else
@@ -76,5 +89,8 @@ runs:
     - name: Optional Inspect AI Evaluation Log Audit
       if: inputs.inspect-log != ''
       shell: bash
+      env:
+        INPUT_INSPECT_LOG: ${{ inputs.inspect-log }}
+        INPUT_TAU: ${{ inputs.tau }}
       run: |
-        proofci audit-inspect "${{ inputs.inspect-log }}" --tau "${{ inputs.tau }}" --json
+        proofci audit-inspect "$INPUT_INSPECT_LOG" --tau "$INPUT_TAU" --json

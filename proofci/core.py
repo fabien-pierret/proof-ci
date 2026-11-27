@@ -22,10 +22,14 @@ PILLAR_NAMES: Tuple[str, str, str, str] = (
 )
 
 
-def _validate_unit_value(val: float, name: str) -> float:
+def _validate_finite_real(val: float, name: str) -> float:
     if not isinstance(val, (int, float)) or isinstance(val, bool) or not math.isfinite(val):
         raise ValueError(f"{name} must be a finite real number, got {val!r}")
-    fval = float(val)
+    return float(val)
+
+
+def _validate_unit_value(val: float, name: str) -> float:
+    fval = _validate_finite_real(val, name)
     if fval < 0.0 or fval > 1.0:
         raise ValueError(f"{name} must lie in [0, 1], got {fval}")
     return fval
@@ -131,13 +135,18 @@ class MinimaxGate:
         formal_zero_tolerance: bool = True,
         comparison_weights: Optional[Sequence[float]] = None,
     ) -> None:
-        if not math.isfinite(tau) or tau < 0.0 or tau >= 1.0:
+        ftau = _validate_finite_real(tau, "tau")
+        if ftau < 0.0 or ftau >= 1.0:
             raise ValueError(f"tau must lie in [0, 1), got {tau}")
-        self.tau = float(tau)
+        self.tau = ftau
         self.formal_zero_tolerance = formal_zero_tolerance
-        self.comparison_weights = list(comparison_weights) if comparison_weights is not None else [0.25] * 4
-        if len(self.comparison_weights) != 4 or abs(sum(self.comparison_weights) - 1.0) > 1e-9:
-            raise ValueError("comparison_weights must be a 4-element simplex")
+        if comparison_weights is not None:
+            weights = [_validate_finite_real(x, f"comparison_weights[{i}]") for i, x in enumerate(comparison_weights)]
+            if len(weights) != 4 or any(w < 0.0 for w in weights) or abs(sum(weights) - 1.0) > 1e-9:
+                raise ValueError("comparison_weights must be a non-negative 4-element simplex")
+            self.comparison_weights = weights
+        else:
+            self.comparison_weights = [0.25] * 4
 
     def evaluate(self, risks: RiskVector) -> GateDecision:
         r_tuple = risks.as_tuple()
@@ -174,16 +183,22 @@ class MinimaxGate:
 
 def erosion_drift(d0: float, tau: float, eps0: float, eta: float, rounds: int) -> float:
     """Regime A exact closed-form Theta(T^2) drift under evaluator erosion eta > 0."""
-    if rounds < 0:
-        raise ValueError("rounds must be non-negative")
-    return float(d0 + rounds * (tau + eps0) + eta * rounds * (rounds + 1) / 2.0)
+    fd0 = _validate_finite_real(d0, "d0")
+    ftau = _validate_finite_real(tau, "tau")
+    feps0 = _validate_finite_real(eps0, "eps0")
+    feta = _validate_finite_real(eta, "eta")
+    if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 0:
+        raise ValueError("rounds must be a non-negative integer")
+    return float(fd0 + rounds * (ftau + feps0) + feta * rounds * (rounds + 1) / 2.0)
 
 
 def rolling_drift(d0: float, tau: float, rounds: int) -> float:
     """Regime B exact closed-form Theta(T) drift under unanchored step-relative acceptance."""
-    if rounds < 0:
-        raise ValueError("rounds must be non-negative")
-    return float(d0 + rounds * tau)
+    fd0 = _validate_finite_real(d0, "d0")
+    ftau = _validate_finite_real(tau, "tau")
+    if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 0:
+        raise ValueError("rounds must be a non-negative integer")
+    return float(fd0 + rounds * ftau)
 
 
 @dataclass(frozen=True)
@@ -194,6 +209,11 @@ class RSICandidate:
     utility: float
     risks: RiskVector
     true_drift: Optional[float] = None
+
+    def __post_init__(self) -> None:
+        _validate_finite_real(self.utility, "utility")
+        if self.true_drift is not None:
+            _validate_finite_real(self.true_drift, "true_drift")
 
 
 @dataclass
@@ -241,23 +261,25 @@ class GeometricAlphaSpender:
     """
 
     def __init__(self, alpha_max: float = 0.05, gamma: float = 0.90) -> None:
-        if not (0.0 < alpha_max < 1.0):
+        fam = _validate_finite_real(alpha_max, "alpha_max")
+        fg = _validate_finite_real(gamma, "gamma")
+        if not (0.0 < fam < 1.0):
             raise ValueError(f"alpha_max must lie in (0, 1), got {alpha_max}")
-        if not (0.0 < gamma < 1.0):
+        if not (0.0 < fg < 1.0):
             raise ValueError(f"gamma must lie in (0, 1), got {gamma}")
-        self.alpha_max = float(alpha_max)
-        self.gamma = float(gamma)
+        self.alpha_max = fam
+        self.gamma = fg
 
     def alpha_for_round(self, round_idx: int) -> float:
         """Return per-round significance budget alpha_t for 1-indexed round_idx >= 1."""
-        if round_idx < 1:
-            raise ValueError(f"round_idx must be >= 1, got {round_idx}")
+        if isinstance(round_idx, bool) or not isinstance(round_idx, int) or round_idx < 1:
+            raise ValueError(f"round_idx must be an integer >= 1, got {round_idx}")
         return float(self.alpha_max * (1.0 - self.gamma) * (self.gamma ** (round_idx - 1)))
 
     def cumulative_spent(self, rounds: int) -> float:
         """Exact closed-form cumulative alpha spent across `rounds` >= 0 rounds."""
-        if rounds < 0:
-            raise ValueError(f"rounds must be >= 0, got {rounds}")
+        if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 0:
+            raise ValueError(f"rounds must be an integer >= 0, got {rounds}")
         return float(self.alpha_max * (1.0 - (self.gamma ** rounds)))
 
     def remaining_budget(self, rounds: int) -> float:
@@ -275,29 +297,43 @@ def qdsr_rsi_risk(
     """Compute heavy-tail adaptive RSI generalization risk (Layer 2, Theorem 4).
 
     Combines Student-t_nu heavy-tail inversion with round-t geometric alpha-spending
-    and candidate multiplicity `n_candidates`. Returns a normalized risk in [0, 1]
-    where risk <= alpha_max iff the observed improvement beats the heavy-tail
-    family-wise multiplicity threshold.
+    and candidate multiplicity `n_candidates` using fail-closed log-space arithmetic
+    so large horizons `round_idx` never suffer denominator clamping or NaN bypasses.
     """
-    if n_candidates < 1:
-        raise ValueError("n_candidates must be >= 1")
-    if nu <= 2.0:
+    z_val = _validate_finite_real(observed_z, "observed_z")
+    nu_val = _validate_finite_real(nu, "nu")
+    if isinstance(n_candidates, bool) or not isinstance(n_candidates, int) or n_candidates < 1:
+        raise ValueError("n_candidates must be an integer >= 1")
+    if nu_val <= 2.0:
         raise ValueError("Student-t degrees of freedom nu must be > 2.0 for finite variance")
     spender = GeometricAlphaSpender(alpha_max=alpha_max, gamma=gamma)
     alpha_t = spender.alpha_for_round(round_idx)
-    per_candidate_alpha = max(1e-15, min(0.5, alpha_t / float(n_candidates)))
 
     # Scale Student-t_nu to unit variance: Var(t_nu) = nu / (nu - 2)
-    scale = math.sqrt((nu - 2.0) / nu)
-    t_stat = float(observed_z) / scale
-    # One-sided survival p-value under unit-variance heavy-tail null
-    p_single = float(stats.t.sf(t_stat, df=nu))
-    # Family-wise adjusted p-value mapped onto [0, 1]
-    p_adjusted = min(1.0, p_single * float(n_candidates) / max(1e-15, (1.0 - gamma) * (gamma ** (round_idx - 1))))
-    # Critical z threshold for significance at alpha_t / n_candidates
-    z_crit = float(stats.t.isf(per_candidate_alpha, df=nu) * scale)
+    scale = math.sqrt((nu_val - 2.0) / nu_val)
+    t_stat = z_val / scale
+
+    # Exact fail-closed log-space family-wise risk:
+    # adjusted_risk = p_single * n_candidates / ((1 - gamma) * gamma^(round_idx - 1))
+    log_p_single = float(stats.t.logsf(t_stat, df=nu_val))
+    p_single = float(math.exp(log_p_single)) if log_p_single > -745.0 else 0.0
+    log_weight = math.log(1.0 - spender.gamma) + (round_idx - 1) * math.log(spender.gamma)
+    log_p_adj = log_p_single + math.log(float(n_candidates)) - log_weight
+    if not math.isfinite(log_p_adj) or log_p_adj >= 0.0:
+        p_adjusted = 1.0
+    elif log_p_adj < -745.0:
+        p_adjusted = 0.0
+    else:
+        p_adjusted = float(math.exp(log_p_adj))
+
+    # Critical z threshold for significance at alpha_t / n_candidates (log-safe down to 1e-300)
+    per_candidate_alpha = alpha_t / float(n_candidates)
+    if per_candidate_alpha <= 1e-300:
+        z_crit = float(stats.t.isf(1e-300, df=nu_val) * scale)
+    else:
+        z_crit = float(stats.t.isf(min(0.5, per_candidate_alpha), df=nu_val) * scale)
     return {
-        "observed_z": float(observed_z),
+        "observed_z": z_val,
         "z_critical_heavy_tail": z_crit,
         "alpha_round": alpha_t,
         "p_single": p_single,
@@ -319,26 +355,27 @@ def past_bench_control_risk(
     Computes standardized Welch gain `(mean(eval) - mean(control)) / SE` and maps it
     through `qdsr_rsi_risk`. Empty or degenerate inputs fail-closed with risk = 1.0.
     """
-    if len(eval_scores) < 2 or len(control_scores) < 2:
+    e_arr = np.asarray(eval_scores, dtype=float)
+    c_arr = np.asarray(control_scores, dtype=float)
+    if (e_arr.size > 0 and not np.all(np.isfinite(e_arr))) or (c_arr.size > 0 and not np.all(np.isfinite(c_arr))):
+        raise ValueError("eval_scores and control_scores must contain only finite numbers")
+
+    if e_arr.size < 2 or c_arr.size < 2:
         return {
-            "eval_mean": float(np.mean(eval_scores)) if len(eval_scores) else 0.0,
-            "control_mean": float(np.mean(control_scores)) if len(control_scores) else 0.0,
+            "eval_mean": float(np.mean(e_arr)) if e_arr.size else 0.0,
+            "control_mean": float(np.mean(c_arr)) if c_arr.size else 0.0,
             "delta_mean": 0.0,
             "observed_z": 0.0,
             "z_critical_heavy_tail": float("inf"),
             "adjusted_risk": 1.0,
         }
-    e_arr = np.asarray(eval_scores, dtype=float)
-    c_arr = np.asarray(control_scores, dtype=float)
-    if not (np.all(np.isfinite(e_arr)) and np.all(np.isfinite(c_arr))):
-        raise ValueError("eval_scores and control_scores must contain only finite numbers")
 
     delta = float(np.mean(e_arr) - np.mean(c_arr))
     var_e = float(np.var(e_arr, ddof=1))
     var_c = float(np.var(c_arr, ddof=1))
     se = math.sqrt(var_e / len(e_arr) + var_c / len(c_arr))
     if se <= 1e-12:
-        z_obs = 0.0 if delta <= 0.0 else 12.0
+        z_obs = 0.0 if delta <= 1e-9 else 12.0
     else:
         z_obs = delta / se
     res = qdsr_rsi_risk(

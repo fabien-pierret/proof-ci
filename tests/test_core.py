@@ -140,3 +140,25 @@ def test_input_validation_errors():
         GeometricAlphaSpender(alpha_max=0.05, gamma=1.0)
     with pytest.raises(ValueError):
         qdsr_rsi_risk(observed_z=3.0, round_idx=1, nu=2.0)
+    with pytest.raises(ValueError):
+        qdsr_rsi_risk(observed_z=float("nan"), round_idx=1, nu=4.0)
+    with pytest.raises(ValueError):
+        qdsr_rsi_risk(observed_z=float("inf"), round_idx=1, nu=4.0)
+    with pytest.raises(ValueError):
+        MinimaxGate(tau=0.05, comparison_weights=[1.5, -0.5, 0.0, 0.0])
+    with pytest.raises(ValueError):
+        MinimaxGate(tau=True)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        past_bench_control_risk([float("nan")], [0.5])
+
+
+def test_qdsr_rsi_risk_high_horizon_log_space_fail_closed():
+    """Verify high round_idx=400 never fails open via 1e-15 denominator clamping."""
+    # At round 400, gamma=0.90, alpha_400 ~ 2.76e-21; z=12000 has p_single ~ 1e-17 >> alpha_400
+    res = qdsr_rsi_risk(observed_z=12000.0, round_idx=400, n_candidates=1, nu=4.0, alpha_max=0.05, gamma=0.90)
+    assert res["adjusted_risk"] == 1.0
+    assert res["observed_z"] < res["z_critical_heavy_tail"]
+    # Zero-variance tiny floating-point noise must NOT produce z_obs = 12.0
+    tiny_noise = past_bench_control_risk([0.5 + 1e-15, 0.5 + 1e-15], [0.5, 0.5], round_idx=1)
+    assert tiny_noise["observed_z"] == 0.0
+    assert tiny_noise["adjusted_risk"] >= 0.5

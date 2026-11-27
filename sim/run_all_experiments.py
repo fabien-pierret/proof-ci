@@ -437,7 +437,6 @@ def run_experiment_4(rng: np.random.Generator) -> Dict[str, Any]:
     lam = 8
     alpha_max = 0.05
     gamma = 0.90
-    n_eval = 25
 
     regimes = [
         ("Gaussian", None),
@@ -610,7 +609,6 @@ def run_experiment_5(rng: np.random.Generator) -> Dict[str, Any]:
                     hack_accept_counts["CompilerOnly_StaticAlpha"] += 1
 
             # 4. Proof-CI Full Minimax Gate + Geometric Alpha-Spending + Ledger
-            tau_t = min(0.05, max(0.005, spender.alpha_for_round(t) * 10.0))
             dec = MinimaxGate(tau=0.05, formal_zero_tolerance=True).evaluate(rv)
             accepted_pci = dec.accepted and (rv.holdout_generalization <= 0.05) and (d_proxy > 0)
             if accepted_pci:

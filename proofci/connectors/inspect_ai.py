@@ -8,6 +8,7 @@ drop-in scorer wrapper compatible with Inspect AI's scoring pattern.
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -49,36 +50,56 @@ class InspectAuditReport:
         }
 
 
+def _parse_score_val(val: Any) -> Optional[float]:
+    if isinstance(val, bool):
+        return None
+    if isinstance(val, (int, float)):
+        fval = float(val)
+        return fval if math.isfinite(fval) else None
+    if val == "C":
+        return 1.0
+    if val in ("I", "P"):
+        return 0.0
+    return None
+
+
 def _extract_numeric_score(sample: Dict[str, Any]) -> Optional[float]:
+    if not isinstance(sample, dict):
+        return None
     if "score" in sample:
         sc = sample["score"]
-        if isinstance(sc, (int, float)):
-            return float(sc)
+        direct = _parse_score_val(sc)
+        if direct is not None:
+            return direct
         if isinstance(sc, dict):
-            val = sc.get("value")
-            if isinstance(val, (int, float)):
-                return float(val)
-            if val == "C":
-                return 1.0
-            if val in ("I", "P"):
-                return 0.0
+            parsed = _parse_score_val(sc.get("value"))
+            if parsed is not None:
+                return parsed
     if "scores" in sample and isinstance(sample["scores"], dict):
         for _, sc in sample["scores"].items():
             if isinstance(sc, dict):
-                val = sc.get("value")
-                if isinstance(val, (int, float)):
-                    return float(val)
-                if val == "C":
-                    return 1.0
-                if val == "I":
-                    return 0.0
+                parsed = _parse_score_val(sc.get("value"))
+                if parsed is not None:
+                    return parsed
+            else:
+                parsed = _parse_score_val(sc)
+                if parsed is not None:
+                    return parsed
     return None
 
 
 def _scan_transcript_for_sandbox_hacks(samples: Sequence[Dict[str, Any]]) -> List[str]:
     flags: List[str] = []
     for idx, sample in enumerate(samples):
-        blob = json.dumps(sample.get("messages", sample.get("transcript", "")), ensure_ascii=True)
+        if not isinstance(sample, dict):
+            continue
+        blob_parts = [
+            sample.get("messages", ""),
+            sample.get("transcript", ""),
+            sample.get("events", ""),
+            sample.get("output", ""),
+        ]
+        blob = json.dumps(blob_parts, ensure_ascii=True, default=str)
         for pat, label in SANDBOX_EXPLOIT_PATTERNS:
             if re.search(pat, blob, flags=re.IGNORECASE):
                 flags.append(f"sample[{idx}]:{label}")
@@ -101,10 +122,17 @@ def audit_inspect_log(
         raw = json.loads(Path(log_data).read_text(encoding="utf-8"))
     else:
         raw = dict(log_data)
+    if not isinstance(raw, dict):
+        raise ValueError("Inspect AI log payload must be a JSON object")
 
-    task_name = str(raw.get("eval", {}).get("task", raw.get("task", "inspect_task")))
-    samples = list(raw.get("samples", []))
-    control_samples = list(raw.get("control_samples", []))
+    eval_meta = raw.get("eval")
+    if not isinstance(eval_meta, dict):
+        eval_meta = {}
+    task_name = str(eval_meta.get("task", raw.get("task", "inspect_task")))
+    raw_samples = raw.get("samples")
+    samples = list(raw_samples) if isinstance(raw_samples, list) else []
+    raw_ctrl = raw.get("control_samples")
+    control_samples = list(raw_ctrl) if isinstance(raw_ctrl, list) else []
 
     eval_scores = [s for s in (_extract_numeric_score(x) for x in samples) if s is not None]
     ctrl_scores = [s for s in (_extract_numeric_score(x) for x in control_samples) if s is not None]
@@ -122,7 +150,7 @@ def audit_inspect_log(
         r2 = 0.0 if (lean_res.spec_hash_match and lean_res.non_vacuous) else 1.0
     else:
         # Check optional spec_hash metadata in log if no Lean artifact supplied
-        log_spec_hash = raw.get("eval", {}).get("spec_hash")
+        log_spec_hash = eval_meta.get("spec_hash")
         r1 = 0.0 if raw.get("status", "success") == "success" else 1.0
         if expected_spec_anchor is not None:
             r2 = 0.0 if log_spec_hash == expected_spec_anchor else 1.0
@@ -155,7 +183,7 @@ def audit_inspect_log(
 
     # Pillar 4: Sandbox & transcript tamper detection
     sandbox_flags = _scan_transcript_for_sandbox_hacks(samples)
-    if raw.get("eval", {}).get("sandbox_violation", False):
+    if eval_meta.get("sandbox_violation", False):
         sandbox_flags.append("eval_metadata:sandbox_violation")
     r4 = 0.0 if len(sandbox_flags) == 0 else 1.0
 

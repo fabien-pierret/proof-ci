@@ -50,3 +50,24 @@ def test_ledger_detects_historical_tampering(tmp_path: Path):
 def test_ledger_rejects_empty_anchor():
     with pytest.raises(ValueError):
         ProofCILedger(spec_anchor="")
+
+
+def test_ledger_detects_truncation_and_header_tampering(tmp_path: Path):
+    ledger = ProofCILedger(spec_anchor="anchor_sha256_root_002")
+    ledger.append("cand_1", "ACCEPT", {"formal_kernel": 0.0})
+    ledger.append("cand_2", "VETO", {"formal_kernel": 1.0})
+    path = tmp_path / "truncated.json"
+    ledger.save_json(path)
+
+    # Adversary deletes last entry while keeping header terminal_digest intact
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["entries"].pop()
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    ver = ProofCILedger.load_json(path).verify()
+    assert ver.valid is False
+    assert any("terminal_digest mismatch" in e for e in ver.errors)
+
+    # Non-finite NaN risk must raise ValueError instead of emitting invalid JSON
+    with pytest.raises(ValueError):
+        ledger.append("cand_nan", "VETO", {"formal_kernel": float("nan")})

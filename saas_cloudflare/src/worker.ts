@@ -146,7 +146,7 @@ export default {
         orcid: "0009-0001-1223-2170",
         lean4_certificate: {
           toolchain: "leanprover/lean4:v4.36.0",
-          public_theorems: 34,
+          public_theorems: 40,
           sorry_count: 0,
           axioms: ["propext", "Classical.choice", "Quot.sound"],
         },

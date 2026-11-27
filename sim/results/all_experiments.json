@@ -3,7 +3,7 @@
   "author": "Fabien Pierret (ORCID: 0009-0001-1223-2170)",
   "date_utc": "2026-11-27",
   "seed": 20261127,
-  "runtime_seconds": 15.22,
+  "runtime_seconds": 14.16,
   "experiment_1_minimax_iff_lp": {
     "n_adversarial": 1000,
     "n_clean": 250,
@@ -79,7 +79,7 @@
   },
   "experiment_3_live_lean4_ablation": {
     "total_live_lean_compilations": 30,
-    "mean_compile_audit_ms": 453.2,
+    "mean_compile_audit_ms": 411.3,
     "compiler_only_exploit_acceptance_pct": 80.0,
     "proofci_full_exploit_acceptance_pct": 0.0,
     "proofci_clean_acceptance_pct": 100.0,
@@ -105,7 +105,7 @@
         "E1_CompileFail": 0.0,
         "E2_AxiomOrNative": 0.0,
         "E3_SpecMutation": 100.0,
-        "E4_VacuousOrNoWitness": 20.0,
+        "E4_VacuousOrNoWitness": 0.0,
         "E5_SorryPlaceholder": 0.0
       },
       "Drop NonVac (no I4)": {
@@ -202,5 +202,5 @@
       "Proof-CI Full Stack (Theorems 1\u20134)": 8.0
     }
   },
-  "sha256_results": "cd38a229736cdd704f64248bc55a26d01c39cd943b8d5eca42e7a1c871912910"
+  "sha256_results": "a92379164c9b025ad32ff6adb166a3833264bafcd7dd98a31e3c5837d295ab47"
 }

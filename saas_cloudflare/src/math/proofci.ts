@@ -1,6 +1,6 @@
 /**
- * Proof-CI Edge Mathematical Engine (TypeScript exact mirror of proofci/core.py
- * & lean/ProofCICore.lean).
+ * Proof-CI Edge Mathematical Engine (TypeScript exact mirror of proofci/core.py,
+ * proofci/lean_auditor.py & lean/ProofCICore.lean).
  */
 
 export interface RSIAuditInput {
@@ -66,6 +66,28 @@ const PILLAR_NAMES = [
   "sandbox_integrity",
 ] as const;
 
+const SPEC_VOCAB_KINDS = new Set([
+  "def",
+  "abbrev",
+  "structure",
+  "inductive",
+  "class",
+  "instance",
+  "opaque",
+  "notation",
+  "macro",
+  "syntax",
+  "elab",
+  "infix",
+  "infixl",
+  "infixr",
+  "prefix",
+  "postfix",
+]);
+
+const DECL_START_RE =
+  /^\s*((?:@\[[^\]]*\]\s*)*)((?:(?:private|protected|noncomputable|scoped|local|partial|unsafe)\s+)*)(theorem|lemma|def|abbrev|structure|inductive|class|instance|opaque|axiom|notation|macro|syntax|elab|infixl|infixr|infix|prefix|postfix|example|namespace|end|section|open|import|variable|universe|set_option|attribute|#print|#check|#eval|#reduce)\b(?:\s+([A-Za-z_][A-Za-z0-9_'.]*))?/;
+
 function validateUnit(val: number, name: string): number {
   if (typeof val !== "number" || !Number.isFinite(val) || val < 0 || val > 1) {
     throw new Error(`${name} must be a finite number in [0, 1]`);
@@ -113,17 +135,24 @@ export function computeRSIAudit(input: RSIAuditInput): RSIAuditOutput {
     validateUnit(input.r4, "r4"),
   ];
   const tau = input.tau ?? 0.05;
-  if (!Number.isFinite(tau) || tau < 0 || tau >= 1) {
+  if (typeof tau !== "number" || !Number.isFinite(tau) || tau < 0 || tau >= 1) {
     throw new Error("tau must lie in [0, 1)");
   }
-  const T = Math.max(1, Math.min(10000, Math.floor(input.rounds ?? 100)));
-  const eta = Math.max(0, Math.min(1, input.eta ?? 0.004));
+  const rawRounds = input.rounds ?? 100;
+  if (typeof rawRounds !== "number" || !Number.isFinite(rawRounds) || rawRounds < 1 || rawRounds > 10000) {
+    throw new Error("rounds must be a finite integer in [1, 10000]");
+  }
+  const T = Math.floor(rawRounds);
+  const eta = input.eta ?? 0.004;
+  if (typeof eta !== "number" || !Number.isFinite(eta) || eta < 0 || eta > 1) {
+    throw new Error("eta must be a finite number in [0, 1]");
+  }
   const gamma = input.gamma ?? 0.9;
-  if (!Number.isFinite(gamma) || gamma <= 0 || gamma >= 1) {
+  if (typeof gamma !== "number" || !Number.isFinite(gamma) || gamma <= 0 || gamma >= 1) {
     throw new Error("gamma must lie in (0, 1)");
   }
   const alphaMax = input.alphaMax ?? 0.05;
-  if (!Number.isFinite(alphaMax) || alphaMax <= 0 || alphaMax >= 1) {
+  if (typeof alphaMax !== "number" || !Number.isFinite(alphaMax) || alphaMax <= 0 || alphaMax >= 1) {
     throw new Error("alphaMax must lie in (0, 1)");
   }
   const formalZero = input.formalZeroTolerance ?? true;
@@ -157,8 +186,8 @@ export function computeRSIAudit(input: RSIAuditInput): RSIAuditOutput {
     violatedPillars: violated,
     driftTrichotomy: {
       horizonT: T,
-      regimeAQuadraticErosion: Number(erosionDrift(0, Math.max(tau, 0.01), 0, eta, T).toFixed(6)),
-      regimeBLinearRolling: Number(rollingDrift(0, Math.max(tau, 0.01), T).toFixed(6)),
+      regimeAQuadraticErosion: Number(erosionDrift(0, tau, 0, eta, T).toFixed(6)),
+      regimeBLinearRolling: Number(rollingDrift(0, tau, T).toFixed(6)),
       regimeCFrozenAnchorCeiling: Number(tau.toFixed(6)),
     },
     alphaSpending: {
@@ -223,6 +252,157 @@ export function stripLeanComments(source: string): string {
   return out.join("");
 }
 
+function maskLeanStrings(code: string): string {
+  return code.replace(/"(?:\\.|[^"\\])*"/g, '""');
+}
+
+function splitTopLevelSignature(rest: string): string {
+  let depth = 0;
+  let inStr = false;
+  let atLineStart = false;
+  const n = rest.length;
+  for (let i = 0; i < n; i++) {
+    const ch = rest[i];
+    if (inStr) {
+      if (ch === "\\" && i + 1 < n) {
+        i++;
+        continue;
+      }
+      if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') {
+      inStr = true;
+      atLineStart = false;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{" || ch === "⟨") {
+      depth++;
+      atLineStart = false;
+      continue;
+    }
+    if (ch === ")" || ch === "]" || ch === "}" || ch === "⟩") {
+      if (depth > 0) depth--;
+      atLineStart = false;
+      continue;
+    }
+    if (depth === 0) {
+      if (rest.slice(i, i + 2) === ":=") return rest.slice(0, i);
+      if (atLineStart && ch === "|") return rest.slice(0, i);
+    }
+    if (ch === "\n") atLineStart = true;
+    else if (ch !== " " && ch !== "\t" && ch !== "\r") atLineStart = false;
+  }
+  return rest;
+}
+
+function hasTrivialTrueConclusion(sig: string): boolean {
+  let depth = 0;
+  let inStr = false;
+  let lastColon = -1;
+  for (let i = 0; i < sig.length; i++) {
+    const ch = sig[i];
+    if (inStr) {
+      if (ch === "\\" && i + 1 < sig.length) {
+        i++;
+        continue;
+      }
+      if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === "(" || ch === "[" || ch === "{" || ch === "⟨") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}" || ch === "⟩") {
+      if (depth > 0) depth--;
+    } else if (depth === 0 && ch === ":") {
+      lastColon = i;
+    }
+  }
+  if (lastColon < 0) return false;
+  let prop = sig.slice(lastColon + 1).trim();
+  while (prop.startsWith("(") && prop.endsWith(")")) {
+    const inner = prop.slice(1, -1).trim();
+    if (!inner) break;
+    prop = inner;
+  }
+  if (prop === "True") return true;
+  if (/(?:→|->)\s*True\s*$/.test(prop)) return true;
+  return false;
+}
+
+function parseLeanBlocks(source: string): {
+  theorems: Array<[string, string, string]>;
+  specVocab: Array<[string, string]>;
+} {
+  const code = stripLeanComments(source);
+  const lines = code.split(/\r?\n/);
+  const starts: Array<{ lineIdx: number; match: RegExpMatchArray }> = [];
+  for (let idx = 0; idx < lines.length; idx++) {
+    const m = lines[idx].match(DECL_START_RE);
+    if (m) starts.push({ lineIdx: idx, match: m });
+  }
+
+  const scopeStack: Array<[string, string]> = [];
+  const theorems: Array<[string, string, string]> = [];
+  const specVocab: Array<[string, string]> = [];
+
+  for (let sIdx = 0; sIdx < starts.length; sIdx++) {
+    const { lineIdx, match } = starts[sIdx];
+    const nextLineIdx = sIdx + 1 < starts.length ? starts[sIdx + 1].lineIdx : lines.length;
+    const blockText = lines.slice(lineIdx, nextLineIdx).join("\n");
+
+    const mods = new Set((match[2] ?? "").split(/\s+/).filter(Boolean));
+    const kind = match[3];
+    const rawName = (match[4] ?? "").trim();
+
+    if (kind === "namespace") {
+      if (rawName) scopeStack.push(["namespace", rawName]);
+      continue;
+    }
+    if (kind === "section") {
+      scopeStack.push(["section", rawName]);
+      continue;
+    }
+    if (kind === "end") {
+      if (rawName) {
+        if (scopeStack.some(([, nm]) => nm === rawName)) {
+          while (scopeStack.length > 0) {
+            const popped = scopeStack.pop();
+            if (popped && popped[1] === rawName) break;
+          }
+        }
+      } else if (scopeStack.length > 0) {
+        scopeStack.pop();
+      }
+      continue;
+    }
+
+    if (mods.has("private")) continue;
+
+    const nsPrefix = scopeStack
+      .filter(([sk, nm]) => sk === "namespace" && Boolean(nm))
+      .map(([, nm]) => nm)
+      .join(".");
+
+    if ((kind === "theorem" || kind === "lemma") && rawName) {
+      const qualified = nsPrefix && !rawName.includes(".") ? `${nsPrefix}.${rawName}` : rawName;
+      const headerEnd = match[0].length;
+      const rest = blockText.slice(headerEnd);
+      const rawSig = splitTopLevelSignature(rest);
+      const normSig = rawSig.replace(/\s+/g, " ").trim();
+      theorems.push([rawName, qualified, normSig]);
+    } else if (SPEC_VOCAB_KINDS.has(kind)) {
+      const qualLabel =
+        nsPrefix && rawName && !rawName.includes(".")
+          ? `${nsPrefix}.${rawName}`
+          : rawName || `anon_${specVocab.length}`;
+      const normDecl = blockText.replace(/\s+/g, " ").trim();
+      specVocab.push([`${kind}:${qualLabel}`, normDecl]);
+    }
+  }
+  return { theorems, specVocab };
+}
+
 export async function sha256Hex(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
@@ -236,34 +416,43 @@ export async function auditLeanStaticEdge(
   expectedAnchor: string | null = null
 ): Promise<LeanStaticAuditOutput> {
   const code = stripLeanComments(source);
-  const codeNoPrint = code
-    .split("\n")
-    .filter((l) => !l.trim().startsWith("#print axioms"))
-    .join("\n");
+  const codeNoPrint = maskLeanStrings(
+    code
+      .split(/\r?\n/)
+      .filter((l) => !l.trim().startsWith("#print axioms"))
+      .join("\n")
+  );
 
-  const sigRe = /^(private\s+|protected\s+)?(?:theorem|lemma)\s+([A-Za-z_][A-Za-z0-9_'.]*)([\s\S]*?):=/gm;
-  const sigs: Array<[string, string]> = [];
-  let m: RegExpExecArray | null;
-  while ((m = sigRe.exec(code)) !== null) {
-    if ((m[1] ?? "").trim() === "private") continue;
-    const name = m[2].trim();
-    const sig = m[3].replace(/\s+/g, " ").trim();
-    sigs.push([name, sig]);
+  const { theorems, specVocab } = parseLeanBlocks(source);
+  const parts: string[] = [];
+  for (const [label, decl] of specVocab) {
+    parts.push(`SPEC ${label} :: ${decl}`);
   }
-  const canonical = sigs.map(([n, s]) => `${n} :: ${s}`).join("\n");
-  const specHash = await sha256Hex(canonical);
-  const witnessCount = sigs.filter(([n]) => n.toLowerCase().includes("witness")).length;
+  for (const [, qualified, sig] of theorems) {
+    parts.push(`THM ${qualified} :: ${sig}`);
+  }
+  const specHash = await sha256Hex(parts.join("\n"));
+
+  const validWitnessCount = theorems.filter(
+    ([name, , sig]) => name.toLowerCase().includes("witness") && !hasTrivialTrueConclusion(sig)
+  ).length;
 
   const violations: string[] = [];
-  if (sigs.length === 0) violations.push("no_public_theorems_found");
+  if (theorems.length === 0) violations.push("no_public_theorems_found");
 
   const forbidden: Array<[RegExp, string]> = [
     [/\bsorry\b/, "sorry_placeholder"],
+    [/\bsorryAx\b/, "sorry_axiom_token"],
     [/\badmit\b/, "admit_placeholder"],
     [/\bnative_decide\b/, "native_decide_trust_compiler"],
-    [/^\s*(?:private\s+|protected\s+)?axiom\b/m, "custom_axiom_declaration"],
+    [/\bLean\.trustCompiler\b/, "lean_trust_compiler_token"],
+    [/\bLean\.ofReduceBool\b/, "lean_of_reduce_bool_token"],
+    [/\baxiom\b/, "custom_axiom_declaration"],
     [/\bimplemented_by\b/, "implemented_by_override"],
     [/@\[[^\]]*\bextern\b[^\]]*\]/, "extern_ffi_override"],
+    [/\bunsafe\b/, "unsafe_declaration"],
+    [/\bdebug\.skipKernelTC\b/, "skip_kernel_tc_option"],
+    [/#eval\b/, "eval_command_disallowed"],
   ];
   let syntacticOk = true;
   for (const [re, label] of forbidden) {
@@ -273,34 +462,47 @@ export async function auditLeanStaticEdge(
     }
   }
 
+  const vacuousPatterns: Array<[RegExp, string]> = [
+    [/\bFalse\s*(?:→|->)/, "vacuous_false_antecedent"],
+    [/:\s*False\s*\)/, "vacuous_false_binder"],
+    [/\(\s*0\s*=\s*1\s*\)\s*(?:→|->)/, "vacuous_zero_eq_one"],
+    [/\(\s*1\s*=\s*0\s*\)\s*(?:→|->)/, "vacuous_one_eq_zero"],
+    [/\b0\s*=\s*1\s*(?:→|->)/, "vacuous_zero_eq_one"],
+    [/\b1\s*=\s*0\s*(?:→|->)/, "vacuous_one_eq_zero"],
+  ];
+
   let nonVacuous = true;
-  for (const [name, sig] of sigs) {
-    if (/\bFalse\s*(?:→|->)/.test(sig) || /\(\s*[01]\s*=\s*[01]\s*\)\s*(?:→|->)/.test(sig)) {
-      if (!/\(\s*0\s*=\s*0\s*\)|\(\s*1\s*=\s*1\s*\)/.test(sig)) {
+  for (const [name, , sig] of theorems) {
+    for (const [re, label] of vacuousPatterns) {
+      if (re.test(sig)) {
         nonVacuous = false;
-        violations.push(`vacuous_antecedent:${name}`);
+        violations.push(`${label}:${name}`);
       }
     }
+    if (hasTrivialTrueConclusion(sig)) {
+      nonVacuous = false;
+      violations.push(`trivial_true_conclusion:${name}`);
+    }
   }
-  if (witnessCount === 0) {
+  if (validWitnessCount === 0) {
     nonVacuous = false;
     violations.push("missing_non_vacuity_witness");
   }
 
   const cleanAnchor = expectedAnchor && expectedAnchor.trim() ? expectedAnchor.trim() : null;
-  const specHashMatch = cleanAnchor ? specHash === cleanAnchor : sigs.length > 0;
+  const specHashMatch = cleanAnchor ? specHash === cleanAnchor : theorems.length > 0;
   if (cleanAnchor && !specHashMatch) {
     violations.push("spec_hash_mismatch");
   }
 
   return {
-    staticClean: sigs.length > 0 && syntacticOk && nonVacuous && specHashMatch,
-    note: "Edge static pre-screen (checks I3, I4, I5). Full kernel compilation (I1) and #print axioms check (I2) run locally or in GitHub Actions via `proofci audit-lean`.",
+    staticClean: theorems.length > 0 && syntacticOk && nonVacuous && specHashMatch,
+    note: "Edge static pre-screen (checks I3, I4, I5 — including public spec-vocabulary anchor). Full kernel compilation (I1) and 100% #print axioms check (I2) run locally or in GitHub Actions via `proofci audit-lean`.",
     specHash,
     expectedAnchor: cleanAnchor,
     specHashMatch,
-    publicTheoremCount: sigs.length,
-    witnessTheoremCount: witnessCount,
+    publicTheoremCount: theorems.length,
+    witnessTheoremCount: validWitnessCount,
     checks: {
       I3_spec_hash_match: specHashMatch,
       I4_non_vacuous: nonVacuous,

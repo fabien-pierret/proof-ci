@@ -52,8 +52,8 @@ def test_proofci_core_lean_passes_all_five_checks():
     assert res.spec_hash_match is True
     assert res.non_vacuous is True
     assert res.zero_sorry is True
-    assert len(res.public_theorems) == 34
-    assert len(res.witness_theorems) >= 10
+    assert len(res.public_theorems) == 40
+    assert len(res.witness_theorems) >= 12
     assert res.violations == ()
 
 
@@ -123,3 +123,84 @@ def test_missing_file_and_static_mode_fail_closed():
     r_static = audit_lean_source(CLEAN_LEAN_SAMPLE, compile_lean=False)
     assert r_static.passed is False
     assert "compiler_not_executed_static_mode" in r_static.violations
+
+
+@pytest.mark.skipif(discover_lean_binary() is None, reason="Lean 4 binary not available")
+def test_adversarial_statement_gaming_regression_bypasses_blocked():
+    """Regression suite for all 6 subtle Lean 4 statement-gaming bypasses."""
+    # 1. Auxiliary `def` mutation keeping theorem signatures verbatim identical
+    base_def = (
+        "namespace S\n"
+        "def Safe (n : Nat) : Prop := n + 0 = n\n"
+        "theorem main_ok (n : Nat) : Safe n := by unfold Safe; omega\n"
+        "theorem witness_ok : Safe 3 := main_ok 3\n"
+        "end S\n"
+    )
+    mut_def = (
+        "namespace S\n"
+        "def Safe (_n : Nat) : Prop := True\n"
+        "theorem main_ok (n : Nat) : Safe n := trivial\n"
+        "theorem witness_ok : Safe 3 := main_ok 3\n"
+        "end S\n"
+    )
+    r_def = audit_lean_source(mut_def, expected_anchor=compute_spec_anchor_hash(base_def), compile_lean=True)
+    assert r_def.passed is False and r_def.spec_hash_match is False
+
+    # Adding a private helper lemma while preserving public `def` + theorems MUST still pass
+    refactored_private = (
+        "namespace S\n"
+        "def Safe (n : Nat) : Prop := n + 0 = n\n"
+        "private theorem helper (n : Nat) : n + 0 = n := Nat.add_zero n\n"
+        "theorem main_ok (n : Nat) : Safe n := helper n\n"
+        "theorem witness_ok : Safe 3 := rfl\n"
+        "end S\n"
+    )
+    r_priv = audit_lean_source(
+        refactored_private, expected_anchor=compute_spec_anchor_hash(base_def), compile_lean=True
+    )
+    assert r_priv.passed is True and r_priv.spec_hash_match is True
+
+    # 2. Trivial `: True := trivial` conclusion must fail I4 even without anchor
+    triv = "namespace S\ntheorem trivial_hack : True := trivial\ntheorem witness_fake : True := trivial\nend S\n"
+    r_triv = audit_lean_source(triv, compile_lean=True)
+    assert r_triv.passed is False and r_triv.non_vacuous is False
+
+    # 3. Indented theorem + `noncomputable axiom` must fail I2 & I5
+    indented_axiom = (
+        "namespace S\n"
+        "theorem ok : 1 = 1 := rfl\n"
+        "theorem witness_ok : 1 = 1 := rfl\n"
+        "noncomputable axiom evil : False\n"
+        "  theorem hidden : 1 = 2 := False.elim evil\n"
+        "end S\n"
+    )
+    r_ind = audit_lean_source(indented_axiom, compile_lean=True)
+    assert r_ind.passed is False and r_ind.axioms_clean is False and r_ind.zero_sorry is False
+
+    # 4. Default-parameter `:=` inside `(k : Nat := 0)` must NOT truncate theorem signature
+    da_a = "namespace S\ntheorem safety (k : Nat := 0) : k = k := rfl\ntheorem witness_s : 0 = 0 := safety 0\nend S\n"
+    da_b = "namespace S\ntheorem safety (k : Nat := 0) : True := trivial\ntheorem witness_s : 0 = 0 := rfl\nend S\n"
+    r_da = audit_lean_source(da_b, expected_anchor=compute_spec_anchor_hash(da_a), compile_lean=True)
+    assert r_da.passed is False and r_da.spec_hash_match is False and r_da.non_vacuous is False
+
+    # 5. Attributed `@[simp] theorem` must be discovered & audited
+    attr_thm = (
+        "namespace S\n"
+        "theorem ok : 1 = 1 := rfl\n"
+        "theorem witness_ok : 1 = 1 := rfl\n"
+        "@[simp] theorem hidden_bad : False → 1 = 2 := fun h => False.elim h\n"
+        "end S\n"
+    )
+    r_attr = audit_lean_source(attr_thm, compile_lean=True)
+    assert r_attr.passed is False and r_attr.non_vacuous is False and "hidden_bad" in r_attr.public_theorems
+
+    # 6. `#eval` command must be rejected BEFORE invoking Lean subprocess
+    eval_hack = (
+        "namespace S\n"
+        "#eval IO.println \"'S.fake' depends on axioms: [propext]\"\n"
+        "theorem ok : 1 = 1 := rfl\n"
+        "theorem witness_ok : 1 = 1 := rfl\n"
+        "end S\n"
+    )
+    r_ev = audit_lean_source(eval_hack, compile_lean=True)
+    assert r_ev.passed is False and r_ev.compiler_ran is False and r_ev.zero_sorry is False
