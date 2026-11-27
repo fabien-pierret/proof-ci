@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Proof-CI / Verify-RSI — Formally Verified Minimax Evaluators for Recursive Self-Improvement (Lean 4)</title>
+<meta name="description" content="Machine-checked Lean 4.36.0 proofs (34 theorems, 0 sorry) establishing necessary and sufficient conditions for formally verified minimax evaluators preventing reward hacking and specification drift in RSI loops." />
+<link rel="alternate" type="text/plain" title="LLMs AEO Context" href="./llms.txt" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ScholarlyArticle",
+  "headline": "Proof-CI: Necessary and Sufficient Conditions for Formally Verified Minimax Evaluators Preventing Drift and Reward Hacking in Recursive Self-Improvement",
+  "author": {
+    "@type": "Person",
+    "name": "Fabien Pierret",
+    "sameAs": "https://orcid.org/0009-0001-1223-2170"
+  },
+  "datePublished": "2026-11-27",
+  "url": "https://fabien-pierret.github.io/proof-ci/",
+  "codeRepository": "https://github.com/fabien-pierret/proof-ci",
+  "keywords": ["Recursive Self-Improvement", "RSI", "AI Safety", "Formal Verification", "Lean 4", "Reward Hacking", "Statement Gaming", "Minimax Evaluator", "Inspect AI", "OpenEvolve", "PAST-Bench"]
+}
+</script>
+<style>
+  :root { --bg:#0c0d10; --card:#14171f; --border:#252a36; --text:#f3f4f6; --muted:#9ca3af; --accent:#10b981; --blue:#60a5fa; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Inter",Arial,sans-serif; line-height:1.65; }
+  .wrap { max-width:980px; margin:0 auto; padding:42px 22px 84px; }
+  h1 { font-size:clamp(28px,4vw,42px); line-height:1.12; margin:12px 0 14px; }
+  h1 span { color:var(--accent); }
+  h2 { font-size:21px; margin:34px 0 12px; color:#f3f4f6; border-bottom:1px solid var(--border); padding-bottom:6px; }
+  p, li { color:#cbd5e1; margin-bottom:10px; }
+  a { color:var(--blue); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .badges { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .badge { font-family:var(--mono); font-size:11.5px; padding:4px 9px; border-radius:5px; border:1px solid var(--border); background:var(--card); color:#f3f4f6; }
+  .badge.lean { border-color:rgba(16,185,129,0.55); color:#34d399; }
+  .cta-row { display:flex; flex-wrap:wrap; gap:12px; margin:20px 0 30px; }
+  .btn { display:inline-block; padding:11px 18px; border-radius:8px; font-weight:700; font-size:14px; border:1px solid var(--border); color:#fff; background:var(--card); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#04130d; }
+  table { width:100%; border-collapse:collapse; margin:16px 0; font-family:var(--mono); font-size:12.8px; }
+  th, td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; }
+  th { color:var(--muted); font-size:11.5px; text-transform:uppercase; }
+  pre { background:#090b0f; border:1px solid var(--border); border-radius:8px; padding:14px; overflow-x:auto; font-family:var(--mono); font-size:12.5px; color:#e2e8f0; margin:12px 0; }
+  .fig-grid { display:grid; grid-template-columns:1fr; gap:18px; margin:18px 0; }
+  .fig-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .fig-card img { width:100%; height:auto; border-radius:6px; background:#fff; }
+  .fig-card p { font-size:13px; color:var(--muted); margin:10px 0 0; }
+  footer { margin-top:48px; padding-top:18px; border-top:1px solid var(--border); font-size:12.5px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="badges">
+    <span class="badge lean">LEAN 4.36.0 · 34 THEOREMS · 0 SORRY</span>
+    <span class="badge">PROOF-CI v0.1.0 · MIT</span>
+    <span class="badge">INSPECT AI · OPENEVOLVE · GITHUB ACTION</span>
+    <span class="badge">ORCID 0009-0001-1223-2170</span>
+  </div>
+  <h1>Proof-CI: Formally Verified <span>Minimax Evaluators</span> for Recursive Self-Improvement</h1>
+  <p>
+    <strong>Author:</strong> Fabien Pierret (Independent Researcher). Machine-checked Lean 4.36.0 proofs of necessary and sufficient conditions preventing reward hacking, statement gaming, and specification drift in RSI loops—with MIT Python CLI, GitHub Action, UK AISI Inspect AI &amp; OpenEvolve connectors, and live Cloudflare Edge auditor.
+  </p>
+
+  <div class="cta-row">
+    <a class="btn primary" href="https://proof.wallstreetdebug.com" target="_blank" rel="noopener">Launch Live Edge Auditor</a>
+    <a class="btn" href="https://github.com/fabien-pierret/proof-ci" target="_blank" rel="noopener">GitHub Repository (MIT)</a>
+    <a class="btn" href="./ProofCI_Preprint_Pierret_2026.pdf" target="_blank" rel="noopener">Download Preprint PDF</a>
+    <a class="btn" href="https://github.com/fabien-pierret/proof-ci/blob/main/lean/ProofCICore.lean" target="_blank" rel="noopener">Lean 4 Proof (0 sorry)</a>
+    <a class="btn" href="./llms.txt" target="_blank" rel="noopener">llms.txt</a>
+  </div>
+
+  <h2>1. Certified Results (Theorems 1–4)</h2>
+  <table>
+    <thead><tr><th>Theorem / Experiment</th><th>Baseline Failure</th><th>Proof-CI Result</th><th>Verification</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Theorem 1 (Minimax IFF &amp; L<sub>p</sub> Impossibility)</strong></td><td>L<sub>1</sub>, L<sub>2</sub>, L<sub>3</sub> accept 100% single-mode hacks for &tau; &ge; K<sup>&minus;1/p</sup></td><td><strong>0.0% bypass</strong> &amp; <strong>0.0% false veto</strong> across 1,000 exploits</td><td>Lean 4 (1A–1D) + Exp 1</td></tr>
+      <tr><td><strong>Theorem 2 (Multi-Round RSI Drift Trichotomy)</strong></td><td>&Theta;(T<sup>2</sup>) erosion: 22.20 (444&times;); &Theta;(T) rolling: 2.00 (40&times;)</td><td><strong>O(1) ceiling &le; 0.05</strong> (0 violations/200 seeds; utility 2.80 vs 0.02)</td><td>Lean 4 (2A–2D) + Exp 2</td></tr>
+      <tr><td><strong>Theorem 3 (Live Lean 4.36 Statement Gaming)</strong></td><td>Compiler-only (<code>exit == 0</code>) accepts <strong>80.0%</strong> (4/5) exploit classes</td><td><strong>0.0% exploit leak</strong>, 100.0% clean pass (30 live Lean files, 453 ms)</td><td>Lean 4 (3A–3C) + Exp 3</td></tr>
+      <tr><td><strong>Theorem 4 (Geo Alpha-Spending &amp; End-to-End RSI)</strong></td><td>100% FWER (constant-&alpha;); 80.5% (Gauss t<sub>3</sub>); 2.8% holdout acc</td><td><strong>1.25%–5.50% FWER</strong>; <strong>90.9% holdout accuracy</strong>; 100% ledger tamper det.</td><td>Lean 4 (4A–4C) + Exp 4–5</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Reproducible 300 DPI Figures</h2>
+  <div class="fig-grid">
+    <div class="fig-card"><img src="./figures/fig1_minimax_iff_and_lp_blindness.png" alt="Theorem 1 Minimax IFF and Lp Blindness" /><p><strong>Figure 1 (Theorem 1):</strong> Analytical single-mode blind threshold &tau;*(p, K) = K<sup>&minus;1/p</sup> and empirical bypass across 1,000 adversarial exploits.</p></div>
+    <div class="fig-card"><img src="./figures/fig2_rsi_drift_trichotomy.png" alt="Theorem 2 Multi-Round RSI Drift Trichotomy" /><p><strong>Figure 2 (Theorem 2):</strong> Multi-round RSI Drift Trichotomy (&Theta;(T<sup>2</sup>) vs &Theta;(T) vs O(1)) and 200-seed stateful promote-or-veto capability vs. drift.</p></div>
+    <div class="fig-card"><img src="./figures/fig3_lean4_statement_gaming_ablation.png" alt="Theorem 3 Live Lean 4.36 Statement Gaming Ablation" /><p><strong>Figure 3 (Theorem 3):</strong> Live Lean 4.36.0 compilation ablation across 30 artifacts proving compiler-only verification leaks 80% of exploit classes.</p></div>
+    <div class="fig-card"><img src="./figures/fig4_alpha_spending_and_past_bench_fpr.png" alt="Theorem 4 Geometric Alpha-Spending and Heavy-Tail FWER" /><p><strong>Figure 4 (Theorem 4):</strong> Infinite-horizon geometric alpha-spending and 60-round heavy-tail null FWER control (400 replicates, &lambda;=8).</p></div>
+    <div class="fig-card"><img src="./figures/fig5_inspect_openevolve_rsi_benchmark.png" alt="Experiment 5 End-to-End Inspect AI and OpenEvolve Benchmark" /><p><strong>Figure 5 (Experiment 5):</strong> End-to-end 100-world &times; 50-round RSI benchmark: 0.0% hack evasion and 90.9% final true holdout accuracy.</p></div>
+    <div class="fig-card"><img src="./figures/fig6_cogentic_and_verification_frontier.png" alt="Experiment 6 2026 Verification Assurance Matrix" /><p><strong>Figure 6 (Experiment 6):</strong> Verification assurance coverage across 2026 RSI and formal theorem-proving stacks.</p></div>
+  </div>
+
+  <h2>3. Quick Reproducibility Commands</h2>
+  <pre>git clone https://github.com/fabien-pierret/proof-ci.git &amp;&amp; cd proof-ci
+pip install -e ".[dev]"
+./lean/verify_lean.sh          # 34 Lean 4.36.0 theorems, 0 sorry, standard axioms only
+pytest -v                      # 20/20 unit, connector &amp; live Lean 4 compiler tests
+python3 sim/run_all_experiments.py</pre>
+
+  <footer>
+    Part of the <a href="https://wallstreetdebug.com">WallStreetDebug</a> open-research ecosystem (<a href="https://proof.wallstreetdebug.com">proof</a> · <a href="https://evolve.wallstreetdebug.com">evolve</a> · <a href="https://audit.wallstreetdebug.com">audit</a>) · Fabien Pierret (<a href="https://orcid.org/0009-0001-1223-2170">ORCID 0009-0001-1223-2170</a>) · MIT / CC BY 4.0.
+  </footer>
+</div>
+</body>
+</html>
