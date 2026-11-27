@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "proofci"
+version = "0.1.0"
+description = "Formally Verified Minimax Evaluator & Lean 4 Proof-CI Gate Preventing Drift and Reward Hacking in Recursive Self-Improvement (RSI)"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+  { name = "Fabien Pierret" }
+]
+requires-python = ">=3.10"
+keywords = [
+  "ai-safety",
+  "recursive-self-improvement",
+  "lean4",
+  "formal-verification",
+  "reward-hacking",
+  "inspect-ai",
+  "openevolve",
+  "minimax"
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Quality Assurance"
+]
+dependencies = [
+  "numpy>=1.24.0",
+  "scipy>=1.11.0"
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+  "matplotlib>=3.8.0"
+]
+
+[project.scripts]
+proofci = "proofci.cli:main"
+
+[project.urls]
+Homepage = "https://proof.wallstreetdebug.com"
+Repository = "https://github.com/fabien-pierret/proof-ci"
+Documentation = "https://fabien-pierret.github.io/proof-ci/"
+
+[tool.setuptools.packages.find]
+include = ["proofci*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

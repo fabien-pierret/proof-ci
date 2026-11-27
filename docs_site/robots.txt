@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+# AI context: https://fabien-pierret.github.io/proof-ci/llms.txt

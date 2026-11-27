@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+saas_cloudflare/node_modules/
+saas_cloudflare/.wrangler/
+.DS_Store
+*.log
+paper_latex/main.aux
+paper_latex/main.bbl
+paper_latex/main.blg
+paper_latex/main.out
+paper_latex/main.pdf
+# Keep private grant applications, French internal tracking & X launch drafts local only
+grants/
+lancement_X/
+PROJET_B_SUIVI_ET_AUDIT.md
+paper_latex/GUIDE_DEPOT_ZENODO_6_ET_HAL.md

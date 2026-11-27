@@ -1,0 +1,36 @@
+{
+  "name": "proofci-auditor",
+  "main": "dist/worker.js",
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "proof.wallstreetdebug.com",
+      "custom_domain": true
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "vars": {
+    "APP_VERSION": "0.1.0",
+    "HUB_URL": "https://wallstreetdebug.com",
+    "AUDIT_URL": "https://audit.wallstreetdebug.com",
+    "EVOLVE_URL": "https://evolve.wallstreetdebug.com",
+    "STRIPE_PRO_MONTHLY_URL": "https://buy.stripe.com/00w00j4Mu3hn2Gk5pk5c401",
+    "STRIPE_DESK_MONTHLY_URL": "https://buy.stripe.com/6oUbJ192K4lrft67xs5c402",
+    "GUMROAD_SUBSCRIBE_URL": "https://fabienpierret.gumroad.com/subscribe",
+    "GITHUB_REPO_URL": "https://github.com/fabien-pierret/proof-ci",
+    "PAGES_URL": "https://fabien-pierret.github.io/proof-ci/",
+    "ORCID_URL": "https://orcid.org/0009-0001-1223-2170"
+  }
+}

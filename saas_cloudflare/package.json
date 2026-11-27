@@ -1,0 +1,19 @@
+{
+  "name": "proofci-saas-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Proof-CI Edge Auditor & API (proof.wallstreetdebug.com) — Formally Verified Minimax Evaluator & Lean 4 Statement-Gaming Gate for Recursive Self-Improvement (RSI).",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/run_tests.mjs",
+    "dev": "npm run build && npx wrangler dev",
+    "deploy:dry": "npm run build && npx wrangler deploy --dry-run",
+    "deploy": "npm run build && npx wrangler deploy"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.2"
+  }
+}

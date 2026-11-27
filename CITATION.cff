@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use Proof-CI or cite the Minimax IFF, RSI Drift Trichotomy, or 5-Check Lean 4 Gate Theorems, please cite this software and accompanying preprint."
+title: "Proof-CI: Necessary and Sufficient Conditions for Formally Verified Minimax Evaluators Preventing Drift and Reward Hacking in Recursive Self-Improvement"
+type: software
+version: "0.1.0"
+date-released: "2026-11-27"
+license: MIT
+authors:
+  - family-names: "Pierret"
+    given-names: "Fabien"
+    orcid: "https://orcid.org/0009-0001-1223-2170"
+repository-code: "https://github.com/fabien-pierret/proof-ci"
+url: "https://proof.wallstreetdebug.com"
+references:
+  - type: article
+    title: "Genealogical Overfitting in Evolutionary LLM Search: Exact Heavy-Tail Ratchet Laws for MAP-Elites and Certified Minimax Control via EvolveGuard"
+    authors:
+      - family-names: "Pierret"
+        given-names: "Fabien"
+        orcid: "https://orcid.org/0009-0001-1223-2170"
+    year: 2026
+    doi: "10.5281/zenodo.24608677"
+  - type: article
+    title: "Minimax Impossibility of Linear Post-Selection Auditors (SIPS_infinity) and Analytical Coupling Between Welch Superposition and Membership Inference"
+    authors:
+      - family-names: "Pierret"
+        given-names: "Fabien"
+        orcid: "https://orcid.org/0009-0001-1223-2170"
+    year: 2026
+    doi: "10.5281/zenodo.24591422"

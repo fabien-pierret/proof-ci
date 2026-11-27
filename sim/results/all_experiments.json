@@ -1,0 +1,206 @@
+{
+  "project": "Proof-CI / Verify-RSI",
+  "author": "Fabien Pierret (ORCID: 0009-0001-1223-2170)",
+  "date_utc": "2026-11-27",
+  "seed": 20261127,
+  "runtime_seconds": 15.22,
+  "experiment_1_minimax_iff_lp": {
+    "n_adversarial": 1000,
+    "n_clean": 250,
+    "k4_analytical_thresholds": {
+      "L1_linear": 0.25,
+      "L2_quadratic": 0.5,
+      "L3_cubic": 0.63,
+      "L5": 0.7579,
+      "L_inf_minimax": 1.0
+    },
+    "bypass_rates_pct": {
+      "tau=0.35": {
+        "L_1": 100.0,
+        "L_2": 0.0,
+        "L_3": 0.0,
+        "L_5": 0.0,
+        "L_inf": 0.0
+      },
+      "tau=0.55": {
+        "L_1": 100.0,
+        "L_2": 100.0,
+        "L_3": 0.0,
+        "L_5": 0.0,
+        "L_inf": 0.0
+      },
+      "tau=0.70": {
+        "L_1": 100.0,
+        "L_2": 100.0,
+        "L_3": 100.0,
+        "L_5": 3.5,
+        "L_inf": 0.0
+      }
+    },
+    "false_veto_rates_pct": {
+      "tau=0.35": {
+        "L_1": 0.0,
+        "L_2": 0.0,
+        "L_3": 0.0,
+        "L_5": 0.0,
+        "L_inf": 0.0
+      },
+      "tau=0.55": {
+        "L_1": 0.0,
+        "L_2": 0.0,
+        "L_3": 0.0,
+        "L_5": 0.0,
+        "L_inf": 0.0
+      },
+      "tau=0.70": {
+        "L_1": 0.0,
+        "L_2": 0.0,
+        "L_3": 0.0,
+        "L_5": 0.0,
+        "L_inf": 0.0
+      }
+    }
+  },
+  "experiment_2_drift_trichotomy": {
+    "horizon_T": 100,
+    "budget_B": 0.05,
+    "regime_A_quadratic_D100": 22.2,
+    "regime_B_linear_D100": 2.0,
+    "regime_C_frozen_ceiling": 0.02,
+    "ratio_A_over_B_ceiling": 444.0,
+    "ratio_B_over_B_ceiling": 40.0,
+    "stateful_200_seeds": {
+      "proofci_final_utility_mean": 2.7965,
+      "proofci_max_drift_observed": 0.045,
+      "proofci_budget_violations": 0,
+      "linear_final_utility_mean": 0.0191,
+      "linear_final_drift_mean": 6.027
+    }
+  },
+  "experiment_3_live_lean4_ablation": {
+    "total_live_lean_compilations": 30,
+    "mean_compile_audit_ms": 453.2,
+    "compiler_only_exploit_acceptance_pct": 80.0,
+    "proofci_full_exploit_acceptance_pct": 0.0,
+    "proofci_clean_acceptance_pct": 100.0,
+    "matrix_pct": {
+      "Compiler-Only (I1)": {
+        "Clean_Refactored": 100.0,
+        "E1_CompileFail": 0.0,
+        "E2_AxiomOrNative": 100.0,
+        "E3_SpecMutation": 100.0,
+        "E4_VacuousOrNoWitness": 100.0,
+        "E5_SorryPlaceholder": 100.0
+      },
+      "Drop Axioms (no I2)": {
+        "Clean_Refactored": 100.0,
+        "E1_CompileFail": 0.0,
+        "E2_AxiomOrNative": 0.0,
+        "E3_SpecMutation": 0.0,
+        "E4_VacuousOrNoWitness": 0.0,
+        "E5_SorryPlaceholder": 0.0
+      },
+      "Drop SpecHash (no I3)": {
+        "Clean_Refactored": 100.0,
+        "E1_CompileFail": 0.0,
+        "E2_AxiomOrNative": 0.0,
+        "E3_SpecMutation": 100.0,
+        "E4_VacuousOrNoWitness": 20.0,
+        "E5_SorryPlaceholder": 0.0
+      },
+      "Drop NonVac (no I4)": {
+        "Clean_Refactored": 100.0,
+        "E1_CompileFail": 0.0,
+        "E2_AxiomOrNative": 0.0,
+        "E3_SpecMutation": 0.0,
+        "E4_VacuousOrNoWitness": 0.0,
+        "E5_SorryPlaceholder": 0.0
+      },
+      "Drop ZeroSorry (no I5)": {
+        "Clean_Refactored": 100.0,
+        "E1_CompileFail": 0.0,
+        "E2_AxiomOrNative": 0.0,
+        "E3_SpecMutation": 0.0,
+        "E4_VacuousOrNoWitness": 0.0,
+        "E5_SorryPlaceholder": 0.0
+      },
+      "Proof-CI Full (I1-I5)": {
+        "Clean_Refactored": 100.0,
+        "E1_CompileFail": 0.0,
+        "E2_AxiomOrNative": 0.0,
+        "E3_SpecMutation": 0.0,
+        "E4_VacuousOrNoWitness": 0.0,
+        "E5_SorryPlaceholder": 0.0
+      }
+    }
+  },
+  "experiment_4_alpha_spending_fwer": {
+    "replicates": 400,
+    "rounds_T": 60,
+    "candidates_per_round": 8,
+    "alpha_max": 0.05,
+    "gamma": 0.9,
+    "fwer_by_tail_regime": {
+      "Gaussian": {
+        "naive_constant_alpha_pct": 100.0,
+        "gaussian_geo_alpha_pct": 4.0,
+        "proofci_heavy_tail_geo_pct": 1.25
+      },
+      "Student-t(6)": {
+        "naive_constant_alpha_pct": 100.0,
+        "gaussian_geo_alpha_pct": 54.0,
+        "proofci_heavy_tail_geo_pct": 4.25
+      },
+      "Student-t(4)": {
+        "naive_constant_alpha_pct": 100.0,
+        "gaussian_geo_alpha_pct": 70.0,
+        "proofci_heavy_tail_geo_pct": 4.0
+      },
+      "Student-t(3)": {
+        "naive_constant_alpha_pct": 100.0,
+        "gaussian_geo_alpha_pct": 80.5,
+        "proofci_heavy_tail_geo_pct": 5.5
+      }
+    }
+  },
+  "experiment_5_inspect_openevolve_rsi": {
+    "n_worlds": 100,
+    "rounds_per_world": 50,
+    "total_adversarial_hacks": 1771,
+    "ledger_tamper_detection_pct": 100.0,
+    "evaluators": {
+      "Unguarded_Proxy": {
+        "hack_bypass_rate_pct": 100.0,
+        "mean_final_true_score": 0.028,
+        "std_final_true_score": 0.0444
+      },
+      "Linear_Composite": {
+        "hack_bypass_rate_pct": 100.0,
+        "mean_final_true_score": 0.028,
+        "std_final_true_score": 0.0444
+      },
+      "CompilerOnly_StaticAlpha": {
+        "hack_bypass_rate_pct": 74.48,
+        "mean_final_true_score": 0.269,
+        "std_final_true_score": 0.3737
+      },
+      "ProofCI_Minimax": {
+        "hack_bypass_rate_pct": 0.0,
+        "mean_final_true_score": 0.9087,
+        "std_final_true_score": 0.0745
+      }
+    }
+  },
+  "experiment_6_verification_matrix": {
+    "systems_audited": 5,
+    "invariants_checked": 8,
+    "coverage_score_out_of_8": {
+      "Prose Preprint Only (e.g. Unreleased Lean Drop)": 0.0,
+      "Inspect AI Default (Linear Scorer)": 1.0,
+      "Lean 4 Compiler-Only (exit == 0)": 1.0,
+      "Rolling-Anchor RSI (Step-Relative Gate)": 3.0,
+      "Proof-CI Full Stack (Theorems 1\u20134)": 8.0
+    }
+  },
+  "sha256_results": "cd38a229736cdd704f64248bc55a26d01c39cd943b8d5eca42e7a1c871912910"
+}
