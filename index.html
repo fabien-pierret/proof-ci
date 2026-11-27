@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Proof-CI / Verify-RSI — Formally Verified Minimax Evaluators for Recursive Self-Improvement (Lean 4)</title>
-<meta name="description" content="Machine-checked Lean 4.36.0 proofs (34 theorems, 0 sorry) establishing necessary and sufficient conditions for formally verified minimax evaluators preventing reward hacking and specification drift in RSI loops." />
+<meta name="description" content="Machine-checked Lean 4.36.0 proofs (40 theorems, 0 sorry) establishing necessary and sufficient conditions for formally verified minimax evaluators preventing reward hacking and specification drift in RSI loops." />
 <link rel="alternate" type="text/plain" title="LLMs AEO Context" href="./llms.txt" />
 <script type="application/ld+json">
 {
@@ -53,7 +53,7 @@
 <body>
 <div class="wrap">
   <div class="badges">
-    <span class="badge lean">LEAN 4.36.0 · 34 THEOREMS · 0 SORRY</span>
+    <span class="badge lean">LEAN 4.36.0 · 40 THEOREMS · 0 SORRY</span>
     <span class="badge">PROOF-CI v0.1.0 · MIT</span>
     <span class="badge">INSPECT AI · OPENEVOLVE · GITHUB ACTION</span>
     <span class="badge">ORCID 0009-0001-1223-2170</span>
@@ -75,9 +75,9 @@
   <table>
     <thead><tr><th>Theorem / Experiment</th><th>Baseline Failure</th><th>Proof-CI Result</th><th>Verification</th></tr></thead>
     <tbody>
-      <tr><td><strong>Theorem 1 (Minimax IFF &amp; L<sub>p</sub> Impossibility)</strong></td><td>L<sub>1</sub>, L<sub>2</sub>, L<sub>3</sub> accept 100% single-mode hacks for &tau; &ge; K<sup>&minus;1/p</sup></td><td><strong>0.0% bypass</strong> &amp; <strong>0.0% false veto</strong> across 1,000 exploits</td><td>Lean 4 (1A–1D) + Exp 1</td></tr>
+      <tr><td><strong>Theorem 1 (Minimax IFF &amp; L<sub>p</sub> Impossibility)</strong></td><td>L<sub>1</sub>, L<sub>2</sub>, L<sub>3</sub> accept 100% single-mode hacks for &tau; &ge; K<sup>&minus;1/p</sup></td><td><strong>0.0% bypass</strong> &amp; <strong>0.0% false veto</strong> across 1,000 exploits</td><td>Lean 4 (1A–1F) + Exp 1</td></tr>
       <tr><td><strong>Theorem 2 (Multi-Round RSI Drift Trichotomy)</strong></td><td>&Theta;(T<sup>2</sup>) erosion: 22.20 (444&times;); &Theta;(T) rolling: 2.00 (40&times;)</td><td><strong>O(1) ceiling &le; 0.05</strong> (0 violations/200 seeds; utility 2.80 vs 0.02)</td><td>Lean 4 (2A–2D) + Exp 2</td></tr>
-      <tr><td><strong>Theorem 3 (Live Lean 4.36 Statement Gaming)</strong></td><td>Compiler-only (<code>exit == 0</code>) accepts <strong>80.0%</strong> (4/5) exploit classes</td><td><strong>0.0% exploit leak</strong>, 100.0% clean pass (30 live Lean files, 453 ms)</td><td>Lean 4 (3A–3C) + Exp 3</td></tr>
+      <tr><td><strong>Theorem 3 (Live Lean 4.36 Statement Gaming)</strong></td><td>Compiler-only (<code>exit == 0</code>) accepts <strong>80.0%</strong> (4/5) exploit classes</td><td><strong>0.0% exploit leak</strong>, 100.0% clean pass (30 live Lean files, 411 ms)</td><td>Lean 4 (3A–3C) + Exp 3</td></tr>
       <tr><td><strong>Theorem 4 (Geo Alpha-Spending &amp; End-to-End RSI)</strong></td><td>100% FWER (constant-&alpha;); 80.5% (Gauss t<sub>3</sub>); 2.8% holdout acc</td><td><strong>1.25%–5.50% FWER</strong>; <strong>90.9% holdout accuracy</strong>; 100% ledger tamper det.</td><td>Lean 4 (4A–4C) + Exp 4–5</td></tr>
     </tbody>
   </table>
@@ -95,8 +95,8 @@
   <h2>3. Quick Reproducibility Commands</h2>
   <pre>git clone https://github.com/fabien-pierret/proof-ci.git &amp;&amp; cd proof-ci
 pip install -e ".[dev]"
-./lean/verify_lean.sh          # 34 Lean 4.36.0 theorems, 0 sorry, standard axioms only
-pytest -v                      # 20/20 unit, connector &amp; live Lean 4 compiler tests
+./lean/verify_lean.sh          # 40 Lean 4.36.0 theorems, 0 sorry, standard axioms only
+pytest -v                      # 25/25 unit, connector, exploit-regression &amp; live Lean 4 tests
 python3 sim/run_all_experiments.py</pre>
 
   <footer>
