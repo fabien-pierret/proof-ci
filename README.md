@@ -2,11 +2,14 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](./LICENSE)
 [![Lean 4.36.0](https://img.shields.io/badge/Lean%204.36.0-40%20Theorems%20%7C%200%20sorry-0E8A78.svg)](./lean/ProofCICore.lean)
+[![DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.24614087-1d4ed8.svg)](https://doi.org/10.5281/zenodo.24614087)
+[![HAL](https://img.shields.io/badge/HAL-hal--05886244v1-0f766e.svg)](https://hal.science/hal-05886244v1)
 [![Live Edge Auditor](https://img.shields.io/badge/Live%20Auditor-proof.wallstreetdebug.com-1B3B6F.svg)](https://proof.wallstreetdebug.com)
 
 **Necessary and Sufficient Conditions for Formally Verified Minimax Evaluators Preventing Drift and Reward Hacking in Recursive Self-Improvement (RSI).**
 
 **Author:** Fabien Pierret (Independent Researcher · [ORCID `0009-0001-1223-2170`](https://orcid.org/0009-0001-1223-2170))  
+**Permanent Archives:** [CERN Zenodo DOI `10.5281/zenodo.24614087`](https://doi.org/10.5281/zenodo.24614087) (*Concept DOI `10.5281/zenodo.24614086`*) · [HAL `hal-05886244v1`](https://hal.science/hal-05886244v1)  
 **Live Edge Auditor:** [https://proof.wallstreetdebug.com](https://proof.wallstreetdebug.com) · **Paper Showcase:** [https://fabien-pierret.github.io/proof-ci/](https://fabien-pierret.github.io/proof-ci/)
 
 ---

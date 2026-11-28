@@ -105,6 +105,8 @@ export function renderProofCIHtml(env: TemplateEnv): string {
 
     <div class="badges">
       <span class="badge green">LEAN 4.36.0 · 40 THEOREMS · 0 SORRY</span>
+      <a class="badge blue" href="https://doi.org/10.5281/zenodo.24614087" target="_blank" rel="noopener">DOI 10.5281/zenodo.24614087</a>
+      <a class="badge" href="https://hal.science/hal-05886244v1" target="_blank" rel="noopener">HAL hal-05886244v1</a>
       <span class="badge blue">PROOF-CI v${env.APP_VERSION} · MIT</span>
       <span class="badge">INSPECT AI + OPENEVOLVE + GITHUB ACTION</span>
       <span class="badge">ORCID 0009-0001-1223-2170</span>

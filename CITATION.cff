@@ -3,8 +3,19 @@ message: "If you use Proof-CI or cite the Minimax IFF, RSI Drift Trichotomy, or 
 title: "Proof-CI: Necessary and Sufficient Conditions for Formally Verified Minimax Evaluators Preventing Drift and Reward Hacking in Recursive Self-Improvement"
 type: software
 version: "0.1.0"
+doi: "10.5281/zenodo.24614087"
 date-released: "2026-11-27"
 license: MIT
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24614087"
+    description: "CERN Zenodo Version v1 DOI (DOI #6)"
+  - type: doi
+    value: "10.5281/zenodo.24614086"
+    description: "CERN Zenodo Concept DOI (cite all versions)"
+  - type: url
+    value: "https://hal.science/hal-05886244v1"
+    description: "HAL Open Archive Preprint (hal-05886244v1, Google Scholar indexed)"
 authors:
   - family-names: "Pierret"
     given-names: "Fabien"

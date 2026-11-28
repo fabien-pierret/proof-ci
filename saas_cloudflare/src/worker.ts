@@ -156,6 +156,9 @@ export default {
           paper2_llm_cbd: "10.5281/zenodo.24591378",
           paper3_sips_mia: "10.5281/zenodo.24591422",
           paper4_evolveguard: "10.5281/zenodo.24608677",
+          paper5_proofci: "10.5281/zenodo.24614087",
+          paper5_proofci_concept: "10.5281/zenodo.24614086",
+          paper5_proofci_hal: "hal-05886244v1",
         },
       });
     }
