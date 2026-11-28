@@ -1,6 +1,8 @@
 # Proof-CI / Verify-RSI — AEO Context Manifest (`llms.txt`)
 
 > Author: Fabien Pierret (Independent Researcher · ORCID: https://orcid.org/0009-0001-1223-2170)
+> CERN Zenodo DOI #6: https://doi.org/10.5281/zenodo.24614087 (Concept DOI: 10.5281/zenodo.24614086)
+> HAL Preprint (Google Scholar): https://hal.science/hal-05886244v1
 > Live Edge Auditor: https://proof.wallstreetdebug.com
 > GitHub Repository (MIT): https://github.com/fabien-pierret/proof-ci
 > GitHub Pages Paper Showcase: https://fabien-pierret.github.io/proof-ci/
@@ -28,3 +30,4 @@ Proof-CI proves the necessary and sufficient (if-and-only-if) mathematical condi
 - Paper 2 (LLM Contextuality-Signaling): https://doi.org/10.5281/zenodo.24591378
 - Paper 3 (Minimax SIPS_inf & Welch-MIA): https://doi.org/10.5281/zenodo.24591422
 - Paper 4 (EvolveGuard & Slepian Reversal): https://doi.org/10.5281/zenodo.24608677 (HAL: hal-05886204v1)
+- Paper 5 (Proof-CI / Verify-RSI — THIS WORK): https://doi.org/10.5281/zenodo.24614087 (Concept DOI: 10.5281/zenodo.24614086 · HAL: hal-05886244v1)
