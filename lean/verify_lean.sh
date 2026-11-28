@@ -55,26 +55,114 @@ while i < n:
             i += 1
 
 code = "".join(out)
-code_no_print = "\n".join(
-    line for line in code.splitlines() if not line.strip().startswith("#print axioms")
+# Split inline top-level commands at bracket depth 0 (prevents single-line smuggling)
+inline_re = re.compile(
+    r"(?:@\[[^\]]*\]\s*)*"
+    r"(?:(?:private|protected|noncomputable|scoped|local|partial|unsafe)\s+)*"
+    r"(?P<kw>theorem|lemma|def|abbrev|structure|inductive|class|instance|opaque|"
+    r"axiom|notation|macro|syntax|elab|infixl|infixr|infix|prefix|postfix|"
+    r"variable|include|omit|universe|import|set_option|namespace|section|mutual|end|"
+    r"#print|#check|#eval|#reduce)\b"
 )
+split_out = []
+j, mlen, bdepth, in_s, has_code = 0, len(code), 0, False, False
+while j < mlen:
+    c = code[j]
+    if in_s:
+        split_out.append(c)
+        if c == "\\" and j + 1 < mlen:
+            split_out.append(code[j + 1])
+            j += 2
+            continue
+        if c == '"':
+            in_s = False
+        j += 1
+        continue
+    if c == '"':
+        in_s = True
+        has_code = True
+        split_out.append(c)
+        j += 1
+        continue
+    if c in "([{⟨":
+        bdepth += 1
+        has_code = True
+        split_out.append(c)
+        j += 1
+        continue
+    if c in ")]}⟩":
+        if bdepth > 0:
+            bdepth -= 1
+        has_code = True
+        split_out.append(c)
+        j += 1
+        continue
+    if c == "\n":
+        has_code = False
+        split_out.append(c)
+        j += 1
+        continue
+    if bdepth == 0 and c not in " \t\r":
+        prev_c = code[j - 1] if j > 0 else " "
+        if not has_code or not (prev_c.isalnum() or prev_c in "_'."):
+            mm = inline_re.match(code, j)
+            if mm:
+                if has_code:
+                    split_out.append("\n")
+                split_out.append(mm.group(0))
+                j = mm.end()
+                has_code = True
+                continue
+    if c not in " \t\r":
+        has_code = True
+    split_out.append(c)
+    j += 1
+code = "".join(split_out)
+
+standalone_print_re = re.compile(r"^\s*#print\s+axioms\s+[A-Za-z_][A-Za-z0-9_'\.]*\s*$")
+code_no_print = "\n".join(
+    line for line in code.splitlines() if not standalone_print_re.match(line)
+)
+code_masked = re.sub(r'"(?:\\.|[^"\\])*"', '""', code_no_print)
 forbidden = re.findall(
-    r"(?:\b(?:sorry|admit|sorryAx|native_decide|axiom|implemented_by|extern|unsafe|Lean\.trustCompiler|Lean\.ofReduceBool)\b|#eval\b)",
-    code_no_print,
+    r"(?:\b(?:sorry|admit|sorryAx|native_decide|axiom|implemented_by|extern|unsafe|Lean\.trustCompiler|Lean\.ofReduceBool|debug\.skipKernelTC|run_cmd|run_meta)\b|#eval\b)",
+    code_masked,
 )
 if forbidden:
     print(f"FAIL: Forbidden Lean tokens detected in executable code: {sorted(set(forbidden))}", file=sys.stderr)
     sys.exit(1)
 
-# Collect all non-private theorem/lemma names (supporting indentation & attributes)
-thm_re = re.compile(
-    r"(?m)^\s*(?:@\[[^\]]*\]\s*)*(?P<mods>(?:(?:private|protected|noncomputable|scoped|local)\s+)*)(?:theorem|lemma)\s+(?P<name>[A-Za-z_][A-Za-z0-9_'\.]*)"
+# Collect all non-private theorem/lemma qualified names (namespace-aware)
+decl_re = re.compile(
+    r"^\s*(?:@\[[^\]]*\]\s*)*(?P<mods>(?:(?:private|protected|noncomputable|scoped|local)\s+)*)(?P<kind>theorem|lemma|namespace|section|mutual|end)\b(?:\s+(?P<name>[A-Za-z_][A-Za-z0-9_'\.]*))?"
 )
+scope = []
 pub = []
-for m in thm_re.finditer(code_no_print):
-    mods = set(m.group("mods").split())
-    if "private" not in mods:
-        pub.append(m.group("name"))
+for line in code_no_print.splitlines():
+    m = decl_re.match(line)
+    if not m:
+        continue
+    kind = m.group("kind")
+    raw_name = (m.group("name") or "").strip()
+    if kind == "namespace" and raw_name:
+        scope.append(("namespace", raw_name))
+    elif kind == "section":
+        scope.append(("section", raw_name))
+    elif kind == "mutual":
+        scope.append(("mutual", ""))
+    elif kind == "end":
+        if raw_name and any(nm == raw_name for _, nm in scope):
+            while scope:
+                _, popped = scope.pop()
+                if popped == raw_name:
+                    break
+        elif scope:
+            scope.pop()
+    elif kind in ("theorem", "lemma") and raw_name:
+        mods = set(m.group("mods").split())
+        if "private" not in mods:
+            ns = ".".join(nm for sk, nm in scope if sk == "namespace" and nm)
+            pub.append(f"{ns}.{raw_name}" if (ns and "." not in raw_name) else raw_name)
 if not pub:
     print("FAIL: No public theorems found!", file=sys.stderr)
     sys.exit(1)
@@ -125,11 +213,8 @@ if not parsed:
     print("FAIL: No #print axioms lines captured!", file=sys.stderr)
     sys.exit(1)
 
-# Verify 100% coverage of every public theorem
-missing = []
-for thm in public_theorems:
-    if not any(k == thm or k.endswith(f".{thm}") for k in parsed):
-        missing.append(thm)
+# Verify 100% exact qualified coverage of every public theorem (no suffix wildcard)
+missing = [thm for thm in public_theorems if thm not in parsed]
 if missing:
     print(f"FAIL: Public theorems missing from #print axioms output: {missing}", file=sys.stderr)
     sys.exit(1)

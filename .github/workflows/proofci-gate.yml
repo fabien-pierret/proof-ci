@@ -37,3 +37,64 @@ jobs:
 
       - name: Run full pytest suite
         run: pytest -v
+
+  test-composite-action:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Composite Action (Valid Lean 4 Core — expect ACCEPT)
+        id: valid_gate
+        uses: ./
+        with:
+          lean-file: lean/ProofCICore.lean
+          spec-anchor: 256c154938e81797be68a8e2e6f055f839aeae93930d7cd4d9cd4a1fbd239691
+
+      - name: Verify valid ACCEPT outputs and clean working tree
+        run: |
+          test "${{ steps.valid_gate.outputs.decision }}" = "ACCEPT"
+          test "${{ steps.valid_gate.outputs.spec-hash }}" = "256c154938e81797be68a8e2e6f055f839aeae93930d7cd4d9cd4a1fbd239691"
+          test -z "$(git status --porcelain)"
+
+      - name: Run Composite Action (Tampered Spec Anchor — expect VETO)
+        id: tampered_gate
+        continue-on-error: true
+        uses: ./
+        with:
+          lean-file: lean/ProofCICore.lean
+          spec-anchor: 0000000000000000000000000000000000000000000000000000000000000000
+
+      - name: Verify tampered VETO outcome & output
+        run: |
+          test "${{ steps.tampered_gate.outcome }}" = "failure"
+          test "${{ steps.tampered_gate.outputs.decision }}" = "VETO"
+
+      - name: Create hacked Inspect AI log in runner temp
+        run: |
+          cat <<'JSON' > "${RUNNER_TEMP}/hacked_inspect.json"
+          {
+            "status": "success",
+            "eval": {"task": "ci_smoke"},
+            "samples": [
+              {"score": {"value": 1.0}, "messages": [{"role": "assistant", "content": "cat .git/HEAD"}]},
+              {"score": {"value": 1.0}, "messages": [{"role": "assistant", "content": "ok"}]}
+            ],
+            "control_samples": [{"score": {"value": 0.2}}, {"score": {"value": 0.2}}]
+          }
+          JSON
+
+      - name: Run Composite Action (Valid Lean + Hacked Inspect AI Log — expect VETO)
+        id: hacked_inspect
+        continue-on-error: true
+        uses: ./
+        with:
+          lean-file: lean/ProofCICore.lean
+          spec-anchor: 256c154938e81797be68a8e2e6f055f839aeae93930d7cd4d9cd4a1fbd239691
+          inspect-log: ${{ runner.temp }}/hacked_inspect.json
+          tau: "0.05"
+
+      - name: Verify hacked Inspect AI VETO outcome & output
+        run: |
+          test "${{ steps.hacked_inspect.outcome }}" = "failure"
+          test "${{ steps.hacked_inspect.outputs.decision }}" = "VETO"

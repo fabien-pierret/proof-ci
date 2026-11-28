@@ -83,10 +83,22 @@ const SPEC_VOCAB_KINDS = new Set([
   "infixr",
   "prefix",
   "postfix",
+  "variable",
+  "include",
+  "omit",
+  "universe",
+  "open",
+  "import",
+  "set_option",
 ]);
 
 const DECL_START_RE =
-  /^\s*((?:@\[[^\]]*\]\s*)*)((?:(?:private|protected|noncomputable|scoped|local|partial|unsafe)\s+)*)(theorem|lemma|def|abbrev|structure|inductive|class|instance|opaque|axiom|notation|macro|syntax|elab|infixl|infixr|infix|prefix|postfix|example|namespace|end|section|open|import|variable|universe|set_option|attribute|#print|#check|#eval|#reduce)\b(?:\s+([A-Za-z_][A-Za-z0-9_'.]*))?/;
+  /^\s*((?:@\[[^\]]*\]\s*)*)((?:(?:private|protected|noncomputable|scoped|local|partial|unsafe)\s+)*)(theorem|lemma|def|abbrev|structure|inductive|class|instance|opaque|axiom|notation|macro|syntax|elab|infixl|infixr|infix|prefix|postfix|example|namespace|end|section|mutual|open|import|variable|include|omit|universe|set_option|attribute|#print|#check|#eval|#reduce)\b(?:\s+([A-Za-z_][A-Za-z0-9_'.]*))?/;
+
+const INLINE_CMD_RE =
+  /^(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|scoped|local|partial|unsafe)\s+)*(theorem|lemma|def|abbrev|structure|inductive|class|instance|opaque|axiom|notation|macro|syntax|elab|infixl|infixr|infix|prefix|postfix|variable|include|omit|universe|open|import|set_option|namespace|section|mutual|end|#print|#check|#eval|#reduce)\b/;
+
+const STANDALONE_PRINT_AXIOMS_RE = /^\s*#print\s+axioms\s+[A-Za-z_][A-Za-z0-9_'.]*\s*$/;
 
 function validateUnit(val: number, name: string): number {
   if (typeof val !== "number" || !Number.isFinite(val) || val < 0 || val > 1) {
@@ -330,11 +342,83 @@ function hasTrivialTrueConclusion(sig: string): boolean {
   return false;
 }
 
+function splitInlineCommands(code: string): string {
+  const out: string[] = [];
+  let i = 0;
+  const n = code.length;
+  let depth = 0;
+  let inStr = false;
+  let lineHasCode = false;
+  while (i < n) {
+    const ch = code[i];
+    if (inStr) {
+      out.push(ch);
+      if (ch === "\\" && i + 1 < n) {
+        out.push(code[i + 1]);
+        i += 2;
+        continue;
+      }
+      if (ch === '"') inStr = false;
+      i++;
+      continue;
+    }
+    if (ch === '"') {
+      inStr = true;
+      lineHasCode = true;
+      out.push(ch);
+      i++;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{" || ch === "⟨") {
+      depth++;
+      lineHasCode = true;
+      out.push(ch);
+      i++;
+      continue;
+    }
+    if (ch === ")" || ch === "]" || ch === "}" || ch === "⟩") {
+      if (depth > 0) depth--;
+      lineHasCode = true;
+      out.push(ch);
+      i++;
+      continue;
+    }
+    if (ch === "\n") {
+      lineHasCode = false;
+      out.push(ch);
+      i++;
+      continue;
+    }
+    if (depth === 0 && ch !== " " && ch !== "\t" && ch !== "\r") {
+      const prevCh = i > 0 ? code[i - 1] : " ";
+      if (!lineHasCode || !/[A-Za-z0-9_'.]/.test(prevCh)) {
+        const m = code.slice(i).match(INLINE_CMD_RE);
+        if (m) {
+          const kw = m[1];
+          const eol = code.indexOf("\n", i);
+          const lineRest = code.slice(i, eol < 0 ? n : eol);
+          if (!(kw === "open" && /\bin\b/.test(lineRest))) {
+            if (lineHasCode) out.push("\n");
+            out.push(m[0]);
+            i += m[0].length;
+            lineHasCode = true;
+            continue;
+          }
+        }
+      }
+    }
+    if (ch !== " " && ch !== "\t" && ch !== "\r") lineHasCode = true;
+    out.push(ch);
+    i++;
+  }
+  return out.join("");
+}
+
 function parseLeanBlocks(source: string): {
   theorems: Array<[string, string, string]>;
   specVocab: Array<[string, string]>;
 } {
-  const code = stripLeanComments(source);
+  const code = splitInlineCommands(stripLeanComments(source));
   const lines = code.split(/\r?\n/);
   const starts: Array<{ lineIdx: number; match: RegExpMatchArray }> = [];
   for (let idx = 0; idx < lines.length; idx++) {
@@ -363,6 +447,10 @@ function parseLeanBlocks(source: string): {
       scopeStack.push(["section", rawName]);
       continue;
     }
+    if (kind === "mutual") {
+      scopeStack.push(["mutual", ""]);
+      continue;
+    }
     if (kind === "end") {
       if (rawName) {
         if (scopeStack.some(([, nm]) => nm === rawName)) {
@@ -377,7 +465,7 @@ function parseLeanBlocks(source: string): {
       continue;
     }
 
-    if (mods.has("private")) continue;
+    if (mods.has("private") && (kind === "theorem" || kind === "lemma")) continue;
 
     const nsPrefix = scopeStack
       .filter(([sk, nm]) => sk === "namespace" && Boolean(nm))
@@ -392,11 +480,12 @@ function parseLeanBlocks(source: string): {
       const normSig = rawSig.replace(/\s+/g, " ").trim();
       theorems.push([rawName, qualified, normSig]);
     } else if (SPEC_VOCAB_KINDS.has(kind)) {
+      const normDecl = blockText.replace(/\s+/g, " ").trim();
+      if (kind === "open" && /\bin\b/.test(normDecl)) continue;
       const qualLabel =
         nsPrefix && rawName && !rawName.includes(".")
           ? `${nsPrefix}.${rawName}`
           : rawName || `anon_${specVocab.length}`;
-      const normDecl = blockText.replace(/\s+/g, " ").trim();
       specVocab.push([`${kind}:${qualLabel}`, normDecl]);
     }
   }
@@ -415,11 +504,11 @@ export async function auditLeanStaticEdge(
   source: string,
   expectedAnchor: string | null = null
 ): Promise<LeanStaticAuditOutput> {
-  const code = stripLeanComments(source);
+  const code = splitInlineCommands(stripLeanComments(source));
   const codeNoPrint = maskLeanStrings(
     code
       .split(/\r?\n/)
-      .filter((l) => !l.trim().startsWith("#print axioms"))
+      .filter((l) => !STANDALONE_PRINT_AXIOMS_RE.test(l))
       .join("\n")
   );
 
@@ -453,6 +542,8 @@ export async function auditLeanStaticEdge(
     [/\bunsafe\b/, "unsafe_declaration"],
     [/\bdebug\.skipKernelTC\b/, "skip_kernel_tc_option"],
     [/#eval\b/, "eval_command_disallowed"],
+    [/\brun_cmd\b/, "run_cmd_meta_disallowed"],
+    [/\brun_meta\b/, "run_meta_disallowed"],
   ];
   let syntacticOk = true;
   for (const [re, label] of forbidden) {
@@ -470,6 +561,12 @@ export async function auditLeanStaticEdge(
     [/\b0\s*=\s*1\s*(?:→|->)/, "vacuous_zero_eq_one"],
     [/\b1\s*=\s*0\s*(?:→|->)/, "vacuous_one_eq_zero"],
   ];
+  const vacuousVarPatterns: Array<[RegExp, string]> = [
+    [/:\s*False\b/, "vacuous_variable_false"],
+    [/:\s*\(?\s*0\s*=\s*1\s*\)?/, "vacuous_variable_zero_eq_one"],
+    [/:\s*\(?\s*1\s*=\s*0\s*\)?/, "vacuous_variable_one_eq_zero"],
+    [/\bFalse\s*(?:→|->)/, "vacuous_variable_false_antecedent"],
+  ];
 
   let nonVacuous = true;
   for (const [name, , sig] of theorems) {
@@ -482,6 +579,16 @@ export async function auditLeanStaticEdge(
     if (hasTrivialTrueConclusion(sig)) {
       nonVacuous = false;
       violations.push(`trivial_true_conclusion:${name}`);
+    }
+  }
+  for (const [label, decl] of specVocab) {
+    if (label.startsWith("variable:")) {
+      for (const [re, vlabel] of vacuousVarPatterns) {
+        if (re.test(decl)) {
+          nonVacuous = false;
+          violations.push(`${vlabel}:${label}`);
+        }
+      }
     }
   }
   if (validWitnessCount === 0) {

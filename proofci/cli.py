@@ -127,7 +127,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 expected_spec_anchor=args.anchor,
                 compile_lean=bool(lean_src is not None),
             )
-        except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
+        except (FileNotFoundError, ValueError, TypeError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         if args.json:
@@ -143,7 +143,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.command == "verify-ledger":
         try:
             ledger = ProofCILedger.load_json(args.ledger_file)
-        except (FileNotFoundError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        except (FileNotFoundError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         ver = ledger.verify()

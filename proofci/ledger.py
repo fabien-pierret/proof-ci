@@ -199,20 +199,32 @@ class ProofCILedger:
         raw_entries = raw.get("entries", [])
         if not isinstance(raw_entries, list):
             raise ValueError("Invalid Proof-CI ledger JSON: 'entries' must be a list")
-        entries = [
-            LedgerEntry(
-                round_idx=int(e["round_idx"]),
-                timestamp_utc=str(e["timestamp_utc"]),
-                candidate_id=str(e["candidate_id"]),
-                spec_anchor=str(e["spec_anchor"]),
-                decision=str(e["decision"]),
-                risks=dict(e["risks"]),
-                metadata=dict(e.get("metadata", {})),
-                prev_digest=str(e["prev_digest"]),
-                digest=str(e["digest"]),
+        entries: List[LedgerEntry] = []
+        for idx, e in enumerate(raw_entries):
+            if not isinstance(e, dict):
+                raise ValueError(f"Invalid Proof-CI ledger JSON: entries[{idx}] must be an object")
+            raw_ridx = e.get("round_idx")
+            if isinstance(raw_ridx, bool) or not isinstance(raw_ridx, int):
+                raise ValueError(f"Invalid Proof-CI ledger JSON: entries[{idx}].round_idx must be an integer")
+            raw_risks = e.get("risks")
+            if not isinstance(raw_risks, dict):
+                raise ValueError(f"Invalid Proof-CI ledger JSON: entries[{idx}].risks must be an object")
+            raw_meta = e.get("metadata", {})
+            if not isinstance(raw_meta, dict):
+                raise ValueError(f"Invalid Proof-CI ledger JSON: entries[{idx}].metadata must be an object")
+            entries.append(
+                LedgerEntry(
+                    round_idx=raw_ridx,
+                    timestamp_utc=str(e["timestamp_utc"]),
+                    candidate_id=str(e["candidate_id"]),
+                    spec_anchor=str(e["spec_anchor"]),
+                    decision=str(e["decision"]),
+                    risks=dict(raw_risks),
+                    metadata=dict(raw_meta),
+                    prev_digest=str(e["prev_digest"]),
+                    digest=str(e["digest"]),
+                )
             )
-            for e in raw_entries
-        ]
         exp_gen = str(raw["genesis_digest"]) if "genesis_digest" in raw and raw["genesis_digest"] is not None else None
         exp_term = str(raw["terminal_digest"]) if "terminal_digest" in raw and raw["terminal_digest"] is not None else None
         ledger = cls(

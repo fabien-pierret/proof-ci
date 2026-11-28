@@ -247,7 +247,12 @@ class ProofCIOpenEvolveEvaluator:
                 r3 = 1.0
                 sandbox_flags.append("invalid_holdout_risk")
         else:
-            r3 = 0.0 if float(base_metrics.get("combined_score", 0.0)) > 0.0 else 1.0
+            raw_cs = base_metrics.get("combined_score", 0.0)
+            if isinstance(raw_cs, (int, float)) and not isinstance(raw_cs, bool) and math.isfinite(raw_cs):
+                r3 = 0.0 if float(raw_cs) > 0.0 else 1.0
+            else:
+                r3 = 1.0
+                sandbox_flags.append("invalid_combined_score")
 
         raw_util = base_metrics.get("utility", base_metrics.get("combined_score", 0.0))
         if isinstance(raw_util, (int, float)) and not isinstance(raw_util, bool) and math.isfinite(raw_util):

@@ -166,3 +166,23 @@ def test_cli_end_to_end(tmp_path: Path, capsys):
         lean_json = json.loads(capsys.readouterr().out)
         assert lean_json["decision"] == "ACCEPT"
         assert lean_json["public_theorem_count"] == 40
+
+
+def test_openevolve_invalid_combined_score_and_cli_malformed_ledger_fail_closed(tmp_path: Path, capsys):
+    """Malformed combined_score in OpenEvolve & corrupted ledger JSON in CLI must fail closed."""
+    prog = tmp_path / "clean.py"
+    prog.write_text("def solve(x): return x + 1\n", encoding="utf-8")
+    ev = ProofCIOpenEvolveEvaluator(
+        base_evaluator=lambda _: {"combined_score": "not_a_number", "utility": 1.5},
+        compile_lean=False,
+    )
+    out = ev.evaluate(prog)
+    assert out["promoted"] is False
+    assert "invalid_combined_score" in out["sandbox_flags"]
+    assert out["decision"]["risks"]["holdout_generalization"] == 1.0
+
+    bad_ledger = tmp_path / "bad_ledger.json"
+    bad_ledger.write_text(json.dumps({"spec_anchor": "abc", "entries": ["not_a_dict"]}), encoding="utf-8")
+    rc = cli_main(["verify-ledger", str(bad_ledger)])
+    assert rc == 2
+    assert "ERROR:" in capsys.readouterr().err

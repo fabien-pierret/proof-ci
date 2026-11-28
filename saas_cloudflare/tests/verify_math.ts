@@ -100,6 +100,57 @@ export async function runAllParityTests(coreLeanSource?: string, expectedPythonH
   );
   check(sneakyAxiom.publicTheoremCount === 2, "indented theorem must be detected");
 
+  // Regression: variable (h : False) + include h must break BOTH I3 and I4
+  const varBase = await auditLeanStaticEdge(
+    "theorem witness_ok : 1 + 1 = 2 := rfl\ntheorem gold (x : Nat) : x = x + 1 := sorry"
+  );
+  const varHack = await auditLeanStaticEdge(
+    "section\nvariable (h : False)\ninclude h\ntheorem witness_ok : 1 + 1 = 2 := rfl\ntheorem gold (x : Nat) : x = x + 1 := False.elim h\nend",
+    varBase.specHash
+  );
+  check(
+    varHack.staticClean === false &&
+      varHack.checks.I3_spec_hash_match === false &&
+      varHack.checks.I4_non_vacuous === false,
+    "variable (h : False) + include h must fail I3 and I4"
+  );
+
+  // Regression: #print axioms single-line #eval smuggling must fail I5
+  const printEvalHack = await auditLeanStaticEdge(
+    'theorem witness_ok : 1 = 1 := rfl\n#print axioms witness_ok #eval IO.println "PWNED"'
+  );
+  check(
+    printEvalHack.staticClean === false && printEvalHack.checks.I5_zero_sorry_syntactic === false,
+    "single-line #print axioms + #eval smuggling must fail I5"
+  );
+
+  // Regression: private def mutation must break I3 specHashMatch
+  const privDefBase = await auditLeanStaticEdge(
+    "private def Safe : Prop := 1 = 2\ntheorem witness_ok : 1 = 1 := rfl\ntheorem gold : Safe := sorry"
+  );
+  const privDefMut = await auditLeanStaticEdge(
+    "private def Safe : Prop := 1 = 1\ntheorem witness_ok : 1 = 1 := rfl\ntheorem gold : Safe := rfl",
+    privDefBase.specHash
+  );
+  check(
+    privDefMut.staticClean === false && privDefMut.checks.I3_spec_hash_match === false,
+    "private def mutation must break I3 specHashMatch"
+  );
+
+  // Regression: single-line multi-theorem smuggling must be split, breaking I3 and I4
+  const oneLineBase = await auditLeanStaticEdge("theorem witness_ok : 1 = 1 := rfl");
+  const oneLineHack = await auditLeanStaticEdge(
+    "theorem witness_ok : 1 = 1 := rfl theorem bogus : False → 1 = 2 := fun h => False.elim h",
+    oneLineBase.specHash
+  );
+  check(
+    oneLineHack.staticClean === false &&
+      oneLineHack.checks.I3_spec_hash_match === false &&
+      oneLineHack.checks.I4_non_vacuous === false &&
+      oneLineHack.publicTheoremCount === 2,
+    "single-line two-theorem smuggling must fail I3 & I4 and detect both theorems"
+  );
+
   // 4. Exact byte-for-byte SHA-256 specAnchor parity with Python on lean/ProofCICore.lean!
   if (coreLeanSource && expectedPythonHash) {
     const tsCore = await auditLeanStaticEdge(coreLeanSource, expectedPythonHash);
@@ -107,9 +158,9 @@ export async function runAllParityTests(coreLeanSource?: string, expectedPythonH
     check(tsCore.publicTheoremCount === 40, `ProofCICore.lean must report 40 public theorems, got ${tsCore.publicTheoremCount}`);
     check(tsCore.specHash === expectedPythonHash, `TS specHash (${tsCore.specHash}) must match Python (${expectedPythonHash})`);
     console.log(
-      `PASS: TypeScript/Python/Lean4 mathematical & SHA-256 spec-anchor parity verified (all 28 assertions green, hash=${expectedPythonHash.slice(0, 12)}...).`
+      `PASS: TypeScript/Python/Lean4 mathematical & SHA-256 spec-anchor parity verified (all 32 assertions green, hash=${expectedPythonHash.slice(0, 12)}...).`
     );
   } else {
-    console.log("PASS: TypeScript/Lean4 mathematical parity verified (all 25 assertions green).");
+    console.log("PASS: TypeScript/Lean4 mathematical parity verified (all 29 assertions green).");
   }
 }

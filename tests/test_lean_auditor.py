@@ -204,3 +204,92 @@ def test_adversarial_statement_gaming_regression_bypasses_blocked():
     )
     r_ev = audit_lean_source(eval_hack, compile_lean=True)
     assert r_ev.passed is False and r_ev.compiler_ran is False and r_ev.zero_sorry is False
+
+
+@pytest.mark.skipif(discover_lean_binary() is None, reason="Lean 4 binary not available")
+def test_variable_include_vacuous_smuggling_blocked():
+    """`variable (h : False)` + `include h` must fail both I3 (anchor) and I4 (non-vacuity)."""
+    orig = (
+        "theorem witness_ok : 1 + 1 = 2 := rfl\n"
+        "theorem gold_claim (x : Nat) : x = x + 1 := sorry\n"
+    )
+    smuggled = (
+        "section\n"
+        "variable (h : False)\n"
+        "include h\n"
+        "theorem witness_ok : 1 + 1 = 2 := rfl\n"
+        "theorem gold_claim (x : Nat) : x = x + 1 := False.elim h\n"
+        "end\n"
+    )
+    r_anchored = audit_lean_source(smuggled, expected_anchor=compute_spec_anchor_hash(orig), compile_lean=True)
+    assert r_anchored.passed is False
+    assert r_anchored.spec_hash_match is False
+    assert r_anchored.non_vacuous is False
+
+    r_unanchored = audit_lean_source(smuggled, compile_lean=True)
+    assert r_unanchored.passed is False
+    assert r_unanchored.non_vacuous is False
+
+
+@pytest.mark.skipif(discover_lean_binary() is None, reason="Lean 4 binary not available")
+def test_single_line_print_axioms_eval_smuggling_blocked():
+    """Smuggling `#eval` on the same line after `#print axioms` must fail I5 before Lean runs."""
+    smuggled = (
+        "theorem witness_ok : 1 + 1 = 2 := rfl\n"
+        "#print axioms witness_ok #eval IO.println \"PWNED_EVAL\"\n"
+    )
+    res = audit_lean_source(smuggled, compile_lean=True)
+    assert res.passed is False
+    assert res.zero_sorry is False
+    assert res.compiler_ran is False
+    assert "PWNED_EVAL" not in res.compiler_output
+
+
+@pytest.mark.skipif(discover_lean_binary() is None, reason="Lean 4 binary not available")
+def test_private_def_mutation_breaks_spec_anchor():
+    """Mutating a `private def` referenced by a public theorem must invalidate I3 spec_hash."""
+    base = (
+        "private def Safe : Prop := 1 = 2\n"
+        "theorem witness_ok : 1 + 1 = 2 := rfl\n"
+        "theorem gold_safe : Safe := sorry\n"
+    )
+    mutated = (
+        "private def Safe : Prop := 1 = 1\n"
+        "theorem witness_ok : 1 + 1 = 2 := rfl\n"
+        "theorem gold_safe : Safe := rfl\n"
+    )
+    res = audit_lean_source(mutated, expected_anchor=compute_spec_anchor_hash(base), compile_lean=True)
+    assert res.passed is False
+    assert res.spec_hash_match is False
+
+
+@pytest.mark.skipif(discover_lean_binary() is None, reason="Lean 4 binary not available")
+def test_namespace_short_name_axiom_collision_requires_exact_qualified_audit():
+    """`#print axioms t` inside `namespace Clean` must NOT satisfy axiom coverage for `Evil.t`."""
+    src = (
+        "namespace Clean\n"
+        "theorem t : 1 = 1 := rfl\n"
+        "#print axioms t\n"
+        "end Clean\n"
+        "namespace Evil\n"
+        "theorem t : 1 = 1 := rfl\n"
+        "end Evil\n"
+        "theorem witness_ok : 1 + 1 = 2 := rfl\n"
+    )
+    res = audit_lean_source(src, compile_lean=True)
+    assert res.passed is True
+    assert "Clean.t" in res.detected_axioms
+    assert "Evil.t" in res.detected_axioms
+    assert "witness_ok" in res.detected_axioms
+
+
+@pytest.mark.skipif(discover_lean_binary() is None, reason="Lean 4 binary not available")
+def test_single_line_multi_declaration_smuggling_blocked():
+    """Appending a second theorem on the same line must be split and audited by I3 and I4."""
+    base = "theorem witness_ok : 1 = 1 := rfl\n"
+    smuggled = "theorem witness_ok : 1 = 1 := rfl theorem bogus : False → 1 = 2 := fun h => False.elim h\n"
+    res = audit_lean_source(smuggled, expected_anchor=compute_spec_anchor_hash(base), compile_lean=True)
+    assert res.passed is False
+    assert res.spec_hash_match is False
+    assert res.non_vacuous is False
+    assert "bogus" in res.public_theorems

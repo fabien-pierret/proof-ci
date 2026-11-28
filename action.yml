@@ -58,13 +58,17 @@ runs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
         fi
 
-    - name: Run Proof-CI 5-Check Lean 4 Gate
+    - name: Run Proof-CI 5-Check Lean 4 Gate (and Optional Inspect AI Audit)
       id: audit
       shell: bash
       env:
         INPUT_LEAN_FILE: ${{ inputs.lean-file }}
         INPUT_SPEC_ANCHOR: ${{ inputs.spec-anchor }}
+        INPUT_INSPECT_LOG: ${{ inputs.inspect-log }}
+        INPUT_TAU: ${{ inputs.tau }}
       run: |
+        RECEIPT_FILE="${RUNNER_TEMP:-/tmp}/proofci_receipt.json"
+        INSPECT_RECEIPT="${RUNNER_TEMP:-/tmp}/proofci_inspect_receipt.json"
         ANCHOR_ARGS=()
         if [ -n "$INPUT_SPEC_ANCHOR" ]; then
           ANCHOR_ARGS=(--anchor "$INPUT_SPEC_ANCHOR")
@@ -77,20 +81,18 @@ runs:
         fi
         SPEC_HASH="$(proofci anchor "$INPUT_LEAN_FILE")"
         echo "spec_hash=${SPEC_HASH}" >> "$GITHUB_OUTPUT"
-        if proofci audit-lean "$INPUT_LEAN_FILE" "${ANCHOR_ARGS[@]}" --json > proofci_receipt.json; then
-          echo "decision=ACCEPT" >> "$GITHUB_OUTPUT"
-          cat proofci_receipt.json
-        else
+        if ! proofci audit-lean "$INPUT_LEAN_FILE" ${ANCHOR_ARGS[@]+"${ANCHOR_ARGS[@]}"} --json > "$RECEIPT_FILE"; then
           echo "decision=VETO" >> "$GITHUB_OUTPUT"
-          cat proofci_receipt.json
+          cat "$RECEIPT_FILE"
           exit 1
         fi
-
-    - name: Optional Inspect AI Evaluation Log Audit
-      if: inputs.inspect-log != ''
-      shell: bash
-      env:
-        INPUT_INSPECT_LOG: ${{ inputs.inspect-log }}
-        INPUT_TAU: ${{ inputs.tau }}
-      run: |
-        proofci audit-inspect "$INPUT_INSPECT_LOG" --tau "$INPUT_TAU" --json
+        cat "$RECEIPT_FILE"
+        if [ -n "$INPUT_INSPECT_LOG" ]; then
+          if ! proofci audit-inspect "$INPUT_INSPECT_LOG" --tau "$INPUT_TAU" --json > "$INSPECT_RECEIPT"; then
+            echo "decision=VETO" >> "$GITHUB_OUTPUT"
+            cat "$INSPECT_RECEIPT"
+            exit 1
+          fi
+          cat "$INSPECT_RECEIPT"
+        fi
+        echo "decision=ACCEPT" >> "$GITHUB_OUTPUT"

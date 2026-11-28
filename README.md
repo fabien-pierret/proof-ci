@@ -38,7 +38,7 @@ ANCHOR=$(proofci anchor lean/ProofCICore.lean)
 proofci audit-lean lean/ProofCICore.lean --anchor "$ANCHOR" --json
 proofci audit-rsi --r1 0 --r2 0 --r3 0.01 --r4 1.0 --tau 0.30 --json
 
-# 4. Run full pytest suite (25 tests, including live Lean 4.36.0 compilations & exploit regressions)
+# 4. Run full pytest suite (31 tests, including live Lean 4.36.0 compilations & exploit regressions)
 pytest -v
 
 # 5. Reproduce all 6 experiments & 6 300-DPI figures
