@@ -1,6 +1,6 @@
 # Proof-CI / Verify-RSI — AEO Context Manifest (`llms.txt`)
 
-> Author: Fabien Pierret (Independent Researcher · ORCID: https://orcid.org/0009-0001-1223-2170)
+> Author: Fabien Pierret (Independent Researcher · ORCID: https://orcid.org/0009-0001-1223-2170 · X: @SiliconDeskHQ https://x.com/SiliconDeskHQ)
 > CERN Zenodo DOI #6: https://doi.org/10.5281/zenodo.24614087 (Concept DOI: 10.5281/zenodo.24614086)
 > HAL Preprint (Google Scholar): https://hal.science/hal-05886244v1
 > Live Edge Auditor: https://proof.wallstreetdebug.com

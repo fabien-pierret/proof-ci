@@ -30,7 +30,7 @@ export function renderProofCIHtml(env: TemplateEnv): string {
     author: {
       "@type": "Person",
       name: "Fabien Pierret",
-      sameAs: env.ORCID_URL,
+      sameAs: [env.ORCID_URL, "https://github.com/fabien-pierret", "https://x.com/SiliconDeskHQ", env.HUB_URL],
     },
     description:
       "Formally verified minimax evaluator and Lean 4 5-invariant anti-statement-gaming gate preventing reward hacking and specification drift in Recursive Self-Improvement (RSI).",
@@ -43,8 +43,21 @@ export function renderProofCIHtml(env: TemplateEnv): string {
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Proof-CI / Verify-RSI — Lean 4 Verified Minimax Evaluator (WallStreetDebug)</title>
   <meta name="description" content="Formally verified minimax evaluator (40 Lean 4.36 theorems, 0 sorry) preventing single-mode reward hacking, statement gaming, and multi-round drift in RSI loops, Inspect AI, and OpenEvolve." />
+  <link rel="canonical" href="https://proof.wallstreetdebug.com/" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate" type="text/plain" title="LLMs AEO Context" href="/llms.txt" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://proof.wallstreetdebug.com/" />
+  <meta property="og:title" content="Proof-CI / Verify-RSI — Lean 4 Verified Minimax Evaluator" />
+  <meta property="og:description" content="Formally verified minimax evaluator (40 Lean 4.36 theorems, 0 sorry) preventing single-mode reward hacking, statement gaming, and multi-round drift in RSI loops." />
+  <meta property="og:image" content="https://proof.wallstreetdebug.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@SiliconDeskHQ" />
+  <meta name="twitter:title" content="Proof-CI / Verify-RSI — Lean 4 Verified Minimax Evaluator" />
+  <meta name="twitter:description" content="Block single-mode reward hacking and Lean 4 statement gaming in Recursive Self-Improvement (40 theorems, 0 sorry, Inspect AI + GitHub Action)." />
+  <meta name="twitter:image" content="https://proof.wallstreetdebug.com/og-image.png" />
   <script type="application/ld+json">${jsonLd}</script>
   <style>
     :root { --bg:#0c0d10; --panel:#14171f; --border:#252a36; --text:#f3f4f6; --muted:#9ca3af; --accent:#10b981; --warn:#f59e0b; --danger:#ef4444; --blue:#3b82f6; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
@@ -213,7 +226,7 @@ end SafeSpec</textarea>
     </div>
 
     <footer>
-      <div>© 2026 Fabien Pierret (Independent Researcher · <a href="${env.ORCID_URL}" target="_blank" rel="noopener">ORCID 0009-0001-1223-2170</a>)</div>
+      <div>© 2026 Fabien Pierret (Independent Researcher · <a href="${env.ORCID_URL}" target="_blank" rel="noopener">ORCID 0009-0001-1223-2170</a>) · <a href="${env.HUB_URL}" target="_blank" rel="noopener">WallStreetDebug Hub</a> · <a href="${env.GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub</a> · <a href="https://x.com/SiliconDeskHQ" target="_blank" rel="noopener">@SiliconDeskHQ</a></div>
       <div>API: <code>GET /api/health</code> · <code>POST /api/audit/rsi</code> · <code>POST /api/audit/lean-static</code> · <a href="/llms.txt">/llms.txt</a></div>
     </footer>
   </div>
